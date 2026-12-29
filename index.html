@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- index.html · Xadrez Rei Tirano · versão 16 -->
+<!-- index.html · Xadrez Rei Tirano · versão 17 -->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -861,7 +861,7 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none;height:100
       <option value="face">Frente a frente: peças de cima invertidas</option>
       <option value="pass">Frente a frente: todas as peças giram</option>
     </select></div>
-    <div class="ver">Versão 16</div>
+    <div class="ver">Versão 17</div>
     <div class="ver" id="verMarcas"></div>
   </div>
 
@@ -1908,7 +1908,7 @@ const refresh=()=>{legalNow=allLegal(cur());};
 const countKey=k=>G.keys.filter(x=>x===k).length;
 
 function newGame(baseMin=0,incSec=0,bot=null,names=null,manterSala=false){
-  REV=false;ILG=null;INTRO=null;if(!manterSala){if(ES){ES.close();ES=null;}SALA=null;pendentes=[];}
+  REV=false;ILG=null;INTRO=null;cancelarDrag();if(!manterSala)fecharSala();
   if(G)cancelBot();
   EVCACHE.clear();CLSCACHE.clear();SECCACHE.clear();evShown=null;
   const prev=G,s0=initState(),lg=allLegal(s0);
@@ -1919,7 +1919,7 @@ function newGame(baseMin=0,incSec=0,bot=null,names=null,manterSala=false){
   selected=-1;targets=[];view=null;legalNow=lg;save();render();setTimeout(maybeBot,300);
 }
 function stopClock(){const c=G.clock;if(c.base&&c.running){const t=cur().turn;c[t]=Math.max(0,c[t]-(Date.now()-c.last));c.running=false;}}
-function end(w,text,snd='end',dk=''){cancelBot();stopClock();G.result={winner:w,text,kind:snd,dk,t0:Date.now()};registrarPlacar(w);arquivar();registrarAmigos();if(G.moves.length&&!endQuiet)setTimeout(()=>sfx(snd),180);}
+function end(w,text,snd='end',dk=''){cancelBot();cancelarDrag();stopClock();G.result={winner:w,text,kind:snd,dk,t0:Date.now()};registrarPlacar(w);arquivar();registrarAmigos();if(G.moves.length&&!endQuiet)setTimeout(()=>sfx(snd),180);}
 let endQuiet=false;
 
 function evaluate(){
@@ -2138,7 +2138,7 @@ function renderArquivo(){
 function abrirArquivada(id){
   const e=lerArquivo().find(x=>x.id===id);if(!e)return;
   const go=()=>{
-    cancelBot();REV=false;EVCACHE.clear();CLSCACHE.clear();SECCACHE.clear();evShown=null;
+    cancelBot();cancelarDrag();fecharSala();ILG=null;INTRO=null;REV=false;EVCACHE.clear();CLSCACHE.clear();SECCACHE.clear();evShown=null;
     let s=(e.fen&&lerFEN(e.fen))||initState();const states=[s],keys=[posKey(s,allLegal(s))],moves=[];
     for(const[from,to,promo]of e.mv){const L=allLegal(s),m=acharLance(s,L,from,to,promo);if(!m)break;
       const r=mkRecord(s,m,L);moves.push(r.rec);s=r.n;states.push(s);keys.push(posKey(s,allLegal(s)));}
@@ -2447,8 +2447,9 @@ async function fb(method,path,val){
   const r=await fetch(`${dbBase()}/${path}.json`,{method,body:val===undefined?undefined:JSON.stringify(val)});
   if(!r.ok)throw new Error('HTTP '+r.status);return r.json();
 }
-let ES=null,SALA=null,onlEstado='',pendentes=[],enviando=false,ofertaVista=null,revancheVista=null;
+let ES=null,SALA=null,onlEstado='',onlSyncOk=false,onlRetryT=0,pendentes=[],enviando=false,ofertaVista=null,revancheVista=null;
 const remoteTurn=()=>!!(G&&G.online&&!G.result&&(G.online.waiting||cur().turn!==G.online.me));
+function fecharSala(){clearTimeout(onlRetryT);onlRetryT=0;if(ES){ES.close();ES=null;}SALA=null;pendentes=[];onlSyncOk=false;}
 function setAt(obj,path,data){ // aplica um evento do Firebase (put) num espelho local da sala
   const parts=path.split('/').filter(Boolean);
   if(!parts.length)return data;
@@ -2458,18 +2459,22 @@ function setAt(obj,path,data){ // aplica um evento do Firebase (put) num espelho
   return obj;
 }
 function ouvirSala(){
+  clearTimeout(onlRetryT);onlRetryT=0;
   if(ES){ES.close();ES=null;}
+  onlSyncOk=false;
   if(!G||!G.online)return;
-  try{ES=new EventSource(`${dbBase()}/salas/${G.online.code}.json`);}catch(e){onlEstado='erro';render();return;}
+  let es;
+  try{es=new EventSource(`${dbBase()}/salas/${G.online.code}.json`);ES=es;}catch(e){onlEstado='erro';render();return;}
   onlEstado='conectando';
-  const onEv=e=>{let m;try{m=JSON.parse(e.data);}catch(_){return;}
+  const onEv=e=>{if(ES!==es)return;let m;try{m=JSON.parse(e.data);}catch(_){return;}
     if(e.type==='put')SALA=setAt(SALA,m.path,m.data);
     else for(const k in m.data||{})SALA=setAt(SALA,(m.path==='/'?'':m.path)+'/'+k,m.data[k]);
-    onlEstado='ok';syncSala();};
-  ES.addEventListener('put',onEv);ES.addEventListener('patch',onEv);
-  ES.addEventListener('keep-alive',()=>{onlEstado='ok';});
-  ES.onopen=()=>{onlEstado='ok';render();};
-  ES.onerror=()=>{onlEstado='reconectando';renderOnline();};
+    onlEstado='ok';onlSyncOk=true;syncSala();};
+  es.addEventListener('put',onEv);es.addEventListener('patch',onEv);
+  es.addEventListener('keep-alive',()=>{if(ES===es)onlEstado='ok';});
+  es.onopen=()=>{if(ES===es){onlEstado='ok';render();}};
+  es.onerror=()=>{if(ES!==es)return;onlEstado='reconectando';onlSyncOk=false;renderOnline();
+    if(es.readyState===EventSource.CLOSED){clearTimeout(onlRetryT);onlRetryT=setTimeout(()=>{if(G&&G.online&&!document.hidden)ouvirSala();},3000);}};
 }
 const arr=o=>o?Object.keys(o).map(Number).filter(n=>!isNaN(n)).sort((a,b)=>a-b).map(k=>o[k]):[];
 function syncSala(){
@@ -2552,13 +2557,14 @@ function convidar(){
   modal('Convidar para a sala',`<p>Mande o link para o seu amigo. Ou ele pode tocar em <strong>Entrar numa sala</strong> nas opções e digitar o código:</p>
     <div class="codigo">${code}</div>`,bts,undefined,true);
 }
-async function criarSala(nome,cor,tc,pais){
+async function criarSala(nome,cor,tc,pais,contaDerrota=false){
   ONL.db=normDb(ONL.db);salvarOnl();
   if(!ONL.db){aviso('Configure o endereço do Firebase nas opções');return;}
   const code=novoCodigo(),me=cor==='r'?(Math.random()<.5?'w':'b'):cor,eu={nome:nome||'Eu',id:ONL.pid,...(pais?{pais}:{})};
-  const sala={criada:{'.sv':'timestamp'},versao:'16',rodada:1,tc:{base:tc[0],inc:tc[1]},brancas:me==='w'?eu:null,pretas:me==='b'?eu:null};
+  const sala={criada:{'.sv':'timestamp'},versao:'17',rodada:1,tc:{base:tc[0],inc:tc[1]},brancas:me==='w'?eu:null,pretas:me==='b'?eu:null};
   try{await fb('PUT',`salas/${code}`,sala);}
   catch(e){modal('Não deu para criar a sala',`<p>O Firebase não respondeu (${escH(e.message)}). Confira o endereço do banco e as regras. No link do artefato do claude.ai o jogo online não funciona: use o app do GitHub.</p>`,[{label:'OK',primary:true}]);return;}
+  if(contaDerrota&&G&&G.bot)registrarPlacar(G.bot.color);
   arquivarAbandono();
   newGame(tc[0],tc[1],null,{w:me==='w'?eu.nome:'…',b:me==='b'?eu.nome:'…'});
   G.online={code,me,db:ONL.db,waiting:true,rodada:1};G.orient=me;SALA=null;ofertaVista=revancheVista=null;
@@ -2566,7 +2572,7 @@ async function criarSala(nome,cor,tc,pais){
   return code;
 }
 async function entrarSala(code,db,nome,pais){
-  code=String(code||'').trim().toUpperCase();if(db)ONL.db=normDb(db);salvarOnl();
+  code=String(code||'').trim().toUpperCase();if(db){ONL.db=normDb(db);const u=$('dbUrl');if(u)u.value=ONL.db;}salvarOnl();
   if(!ONL.db){aviso('Configure o endereço do Firebase nas opções');return;}
   let sala;
   try{sala=await fb('GET',`salas/${code}`);}catch(e){modal('Sem conexão',`<p>Não consegui falar com o Firebase (${escH(e.message)}).</p>`,[{label:'OK',primary:true}]);return;}
@@ -2574,7 +2580,7 @@ async function entrarSala(code,db,nome,pais){
   let me=sala.brancas&&sala.brancas.id===ONL.pid?'w':sala.pretas&&sala.pretas.id===ONL.pid?'b':null; // voltando para a mesma sala
   const eu={nome:nome||'Eu',id:ONL.pid,...(pais?{pais}:{})};
   if(!me){if(!sala.pretas)me='b';else if(!sala.brancas)me='w';
-    else{modal('Sala cheia',`<p>A sala ${code} já tem dois jogadores.</p>`,[{label:'OK',primary:true}]);return;}
+    else{modal('Sala cheia',`<p>A sala ${escH(code)} já tem dois jogadores.</p>`,[{label:'OK',primary:true}]);return;}
     try{await fb('PUT',`salas/${code}/${me==='w'?'brancas':'pretas'}`,eu);}catch(e){aviso('Não consegui entrar na sala');return;}
     sala[me==='w'?'brancas':'pretas']=eu;}
   for(const x of[sala.brancas,sala.pretas])if(x)setPais(x.nome,x.pais); // a bandeira de quem está na sala
@@ -2626,7 +2632,7 @@ function renderOnline(){
   else if(G.result){
     if(pedido&&rv.por===ONL.pid)bt=`<span class="rvw">revanche pedida, esperando ${escH(nomeDe(other(on.me)))}…</span>`;
     else bt=`<button class="btn mini${pedido?' gold':''}" id="bRev2">${pedido?'Aceitar revanche':'Revanche'}</button>`;}
-  bar.innerHTML=`<span>Sala <strong>${on.code}</strong></span><span class="est">${est}</span>${sc}${bt}`;
+  bar.innerHTML=`<span>Sala <strong>${escH(on.code)}</strong></span><span class="est">${est}</span>${sc}${bt}`;
   const bc=$('bConv');if(bc)bc.onclick=convidar;const br=$('bRev2');if(br)br.onclick=pedirRevanche;
 }
 function revanchePresencial(){ // no mesmo aparelho: partida nova com as cores trocadas, mesmos nomes e relógio
@@ -3485,6 +3491,7 @@ board.addEventListener('pointermove',e=>{
   DRAG.over=targets.some(m=>m.to===sq)?sq:-1;dragCells();
 });
 function endDrag(){if(ghost){ghost.remove();ghost=null;}document.body.classList.remove('grabbing');board.classList.remove('touchdrag');}
+function cancelarDrag(){if(DRAG){DRAG=null;endDrag();dragCells();}}
 board.addEventListener('pointerup',e=>{
   if(!DRAG||e.pointerId!==DRAG.pid)return;
   const d=DRAG;DRAG=null;
@@ -3698,6 +3705,8 @@ function tick(){
   if(G.clock.running&&!G.result){
     const t=cur().turn;
     if(liveTime(t)<=0){
+      if(G.online&&(!onlSyncOk||onlEstado!=='ok'))return renderClocks();
+      cancelBot();cancelarDrag();
       G.clock[t]=0;G.clock.running=false;
       const w=other(t),b=cur().b;
       const wp=b.filter(p=>p&&col(p)===w&&typ(p)!=='k'),lp=b.filter(p=>p&&col(p)===t&&typ(p)!=='k');
@@ -3721,7 +3730,7 @@ function somDoLance(k,frente){
   const m=frente&&k>0?G.moves[k-1]:null;
   if(!m){sfx('move');return;}
   const mate=/#$/.test(m.san),chk=/[+#]$/.test(m.san);
-  sfx(m.conv?'convert':m.dem==='p'?'demote':m.self?'self':m.promo?'promote':/^O-O/.test(m.san)?'castle':m.captured?'capture':'move');
+  sfx(m.conv?'convert':m.dem?'demote':m.self?'self':m.promo?'promote':/^O-O/.test(m.san)?'castle':m.captured?'capture':'move');
   if(m.papa&&m.papaSq>=0)setTimeout(()=>sfx('martyr'),160);
   const r=k===G.states.length-1?G.result:null;
   if(r){const snd=mate||r.kind==='mate'?'mate':r.dk==='open'?'':r.kind==='resign'||/resignaram/.test(r.text||'')?'resign':'end';if(snd)setTimeout(()=>sfx(snd),180);}
@@ -3766,7 +3775,12 @@ $('dbUrl').value=ONL.db||'';
 $('dbUrl').onchange=e=>{ONL.db=normDb(e.target.value);e.target.value=ONL.db;salvarOnl();sincronizarAmigos(true);};
 $('bAmAtual').onclick=()=>{sincronizarAmigos(true);if(!normDb(ONL.db))aviso('Sem Firebase: o placar fica só neste aparelho');};
 $('placarAm').addEventListener('click',e=>{const tr=e.target.closest('[data-par]');if(tr)abrirPar(tr.dataset.par);});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincronizarAmigos();});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(G&&G.online)onlSyncOk=false;return;}
+  sincronizarAmigos();
+  if(G&&G.online){ouvirSala();enviar();}
+});
+window.addEventListener('online',()=>{sincronizarAmigos(true);if(G&&G.online){ouvirSala();enviar();}});
 $('bJoin').onclick=abrirEntrar;
 $('bUndo').onclick=()=>{if(REV)closeReview();undo();};
 $('bFlip').onclick=()=>{if(revNormal()){REVORI=other(ori());render();return;}G.orient=other(G.orient);save();render();};
@@ -3888,8 +3902,8 @@ $('bNew').onclick=()=>{
       if(chaveNome($('nW').value)!==chaveNome($('nB').value))return true;
       $('nB').classList.add('erro');$('nB').focus();aviso('Os dois jogadores precisam de nomes diferentes');return false;},
       fn:()=>{const[a,b]=$('tc').value.split(',').map(Number);
+      if($('opp').value==='online'){const n=$('nOn').value.trim(),p=$('pOn').dataset.v;NOMES.eu=n;NOMES.euP=p;salvarNomes();setPais(n,p);criarSala(n,$('oCor').value,[a,b],p,contaDerrota);return;}
       if(contaDerrota)registrarPlacar(G.bot.color);
-      if($('opp').value==='online'){const n=$('nOn').value.trim(),p=$('pOn').dataset.v;NOMES.eu=n;NOMES.euP=p;salvarNomes();setPais(n,p);criarSala(n,$('oCor').value,[a,b],p);return;}
       arquivarAbandono(); // a partida deixada no meio também fica salva
       let bot=null,names,am=false;
       if($('opp').value==='bot'){let me=$('myc').value;if(me==='r')me=Math.random()<.5?'w':'b';bot={color:other(me),level:+$('lvl').value,myPick:$('myc').value,evalBar:$('evNew').checked,classify:$('clsNew').checked};
@@ -3913,7 +3927,10 @@ $('bNew').onclick=()=>{
 };
 
 // ---------- Persistência (só neste navegador) ----------
-function save(){try{localStorage.setItem(STORE,JSON.stringify(G));}catch(e){}}
+function save(){
+  try{localStorage.setItem(STORE,JSON.stringify(G));}
+  catch(e){try{const{evals,secs,...leve}=G;localStorage.setItem(STORE,JSON.stringify(leve));}catch(_){}}
+}
 function load(){
   try{const raw=localStorage.getItem(STORE);if(!raw)return false;
     const g=JSON.parse(raw);if(!g||!Array.isArray(g.states)||!g.states.length||!g.clock)return false;

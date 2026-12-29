@@ -1,10 +1,10 @@
-// sw.js · Xadrez Rei Tirano · versão 2.1
+// sw.js · Xadrez Rei Tirano · versão 2.2
 // Service worker do Xadrez Rei Tirano
-// 2.1: o app passou a se chamar Xadrez Rei Tirano (manifest novo); o cache novo garante que o manifest atualizado seja lido.
+// 2.2: manifest liberado para girar no tablet (orientation: any); o cache novo garante que o manifest atualizado seja lido.
 // Ao publicar uma versão nova, basta trocar o index.html no GitHub:
 // a página é buscada na rede primeiro, e o cache só é usado offline.
 // Se mudar ícones, o manifest ou este arquivo, aumente o número da VERSAO.
-const VERSAO = 'rei-tirano-2.1';
+const VERSAO = 'rei-tirano-2.2';
 const FONTES = 'rei-tirano-fontes';
 const SONS = 'rei-tirano-sons';
 const ARQUIVOS = [
