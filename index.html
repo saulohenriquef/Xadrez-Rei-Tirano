@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- index.html · Xadrez Rei Tirano · versão 17 -->
+<!-- index.html · Xadrez Rei Tirano · versão 18 -->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -8,8 +8,8 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<meta name="theme-color" content="#e4e9ee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#10161e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" id="metaThemeL" content="#e4e9ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" id="metaThemeD" content="#10161e" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Xadrez Rei Tirano">
@@ -37,6 +37,7 @@
     --gold:#e0b04a; --gold-soft:rgba(224,176,74,.18); --conv:#b48cf0; --conv-soft:rgba(180,140,240,.2); --dem:#4cc4c4; --dem-soft:rgba(76,196,196,.18);
     --btn:#223040; --btn-ink:#e4eaf1; --primary:#e4eaf1; --primary-ink:#10161e; --win:#6cc785; --loss:#f07b67; --ilg:#ff9a3d;
   }
+  :root:not([data-theme="light"]) .caps .b{color:#1d1712;text-shadow:0 0 1px #9aa8b6}
 }
 :root[data-theme="dark"]{
   --bg:#10161e; --surface:#18212c; --ink:#e4eaf1; --muted:#95a3b3; --line:#2a3644;
@@ -44,6 +45,7 @@
   --gold:#e0b04a; --gold-soft:rgba(224,176,74,.18); --conv:#b48cf0; --conv-soft:rgba(180,140,240,.2); --dem:#4cc4c4; --dem-soft:rgba(76,196,196,.18);
   --btn:#223040; --btn-ink:#e4eaf1; --primary:#e4eaf1; --primary-ink:#10161e; --win:#6cc785; --loss:#f07b67; --ilg:#ff9a3d;
 }
+:root[data-theme="dark"] .caps .b{color:#1d1712;text-shadow:0 0 1px #9aa8b6}
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:inherit}
@@ -73,7 +75,6 @@ h1 .crown{color:var(--gold)}
 .caps{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 1px;font-family:"Pecas Rei Tirano","Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",serif;font-size:1.05rem;line-height:1.2}
 .caps .w{color:#f7f3ea;text-shadow:0 0 1px #222,1px 0 0 #222,-1px 0 0 #222,0 1px 0 #222,0 -1px 0 #222}
 .caps .b{color:#1d1712}
-:root:not([data-theme="light"]) .caps .b{color:#1d1712;text-shadow:0 0 1px #9aa8b6}
 .caps .lost{color:var(--gold);text-shadow:none;opacity:.95}
 .caps .adv{font-family:Figtree,sans-serif;font-size:.8rem;color:var(--muted);margin-left:4px;font-weight:600}
 .caps .sep{font-family:Figtree,sans-serif;color:var(--gold);font-size:.8rem;margin:0 2px 0 6px;font-weight:700}
@@ -760,6 +761,21 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none;height:100
 .temas button.on{border-color:var(--gold);background:var(--gold-soft);box-shadow:inset 0 0 0 1px var(--gold)}
 .temas .tm{flex:none;display:grid;grid-template-columns:repeat(2,11px);grid-template-rows:repeat(2,11px);border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgba(120,120,120,.45)}
 .paises button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* v18: tema do app, volume, pré-lance, relógio personalizado, cartão PNG e backup local */
+.status-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+.sq.pm{background-image:linear-gradient(rgba(45,155,215,.44),rgba(45,155,215,.44))}
+.sq.pmdot::after{content:"";position:absolute;width:24%;height:24%;border-radius:50%;background:rgba(45,155,215,.55);pointer-events:none;z-index:2}
+.apptemas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.apptemas button{padding:7px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 .82rem/1.15 Figtree,system-ui,sans-serif;cursor:pointer;text-align:center}
+.apptemas button.on{border-color:var(--gold);background:var(--gold-soft);box-shadow:inset 0 0 0 1px var(--gold)}
+.volrow{display:flex;align-items:center;gap:10px;margin-top:4px}
+.volrow input[type="range"]{flex:1;accent-color:var(--gold);cursor:pointer}
+.volrow span{font-variant-numeric:tabular-nums;font-size:.84rem;color:var(--muted);min-width:3.2em;text-align:right;font-weight:600}
+.tccustom{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.tccustom[hidden]{display:none}
+.tccustom input{font:inherit;width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.cardprev{display:block;width:100%;max-height:54vh;object-fit:contain;border-radius:10px;border:1px solid var(--line);margin:8px 0 2px;background:#10161e}
+.bkpbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 </style>
 </head>
 <body>
@@ -779,7 +795,10 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none;height:100
   <div id="cmd" class="cmd">
   <div class="status">
     <div id="statusText" aria-live="polite"></div>
-    <button class="btn gold" id="bReview" hidden>Revisar partida</button>
+    <div class="status-acts">
+      <button class="btn mini" id="bCard" hidden>Cartão</button>
+      <button class="btn gold" id="bReview" hidden>Revisar partida</button>
+    </div>
   </div>
 
   <div class="nav" id="nav">
@@ -793,7 +812,7 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none;height:100
     <button class="btn" id="bZoomIn" aria-label="Aumentar o tabuleiro" title="Aumentar o tabuleiro" hidden><svg class="zi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21M7.6 10.5h5.8M10.5 7.6v5.8"/></svg></button>
   </div>
   <div class="panel review" id="review" hidden>
-    <div class="phead"><h2>Revisão da partida</h2><button class="btn mini" id="revClose">Fechar</button></div>
+    <div class="phead"><h2>Revisão da partida</h2><div class="pbtns"><button class="btn mini" id="revCard">Cartão</button><button class="btn mini" id="revClose">Fechar</button></div></div>
     <div id="revProg" class="revprog"></div>
     <div id="revNow" class="revnow"></div>
     <div class="revbtns"><button class="btn mini" id="revErr">Próximo erro ▶</button><span id="revErrMsg"></span></div>
@@ -845,15 +864,22 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none;height:100
     <label class="opt" id="clsOptRow"><input type="checkbox" id="clsOpt"> Avaliação dos lances (contra o bot)</label>
     <label class="optlbl" for="dbUrl" style="margin-top:12px">Jogar online (Firebase)</label>
     <div class="opt online"><input id="dbUrl" placeholder="https://seu-projeto-default-rtdb.firebaseio.com" autocomplete="off" spellcheck="false"><button class="btn mini" id="bJoin">Entrar numa sala</button></div>
+    <label class="optlbl" style="margin-top:12px">Aparência</label>
+    <div class="apptemas" id="appTemas" role="radiogroup" aria-label="Aparência do app"></div>
     <label class="optlbl" style="margin-top:12px">Cores do tabuleiro</label>
     <div class="temas" id="temas" role="radiogroup" aria-label="Cores do tabuleiro"></div>
+    <label class="optlbl" for="volRng" style="margin-top:12px">Volume dos sons</label>
+    <div class="volrow"><input type="range" id="volRng" min="0" max="100" step="5" value="100" aria-label="Volume dos sons"><span id="volVal">100%</span></div>
     <label class="optlbl" for="moveMode" style="margin-top:12px">Mover as peças</label>
     <div class="opt"><select id="moveMode">
       <option value="both">Tocar ou arrastar</option>
       <option value="tap">Só tocar: a peça e depois a casa</option>
       <option value="drag">Só arrastar</option>
     </select></div>
+    <label class="opt"><input type="checkbox" id="premoveOpt"> Permitir pré-lance (contra o bot e online)</label>
     <label class="opt"><input type="checkbox" id="confXeque"> Pedir confirmação quando o rei em xeque for comer peça própria</label>
+    <label class="opt" id="wakeOptRow"><input type="checkbox" id="wakeOpt"> Manter a tela acesa durante a partida</label>
+    <label class="opt" id="vibraOptRow"><input type="checkbox" id="vibraOpt"> Vibrar no celular ao receber lance ou aviso online</label>
     <label class="optlbl" for="mode" style="margin-top:12px">Jogar contra um amigo</label>
     <div class="opt"><select id="mode">
       <option value="normal">Tabuleiro fixo</option>
@@ -861,7 +887,9 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none;height:100
       <option value="face">Frente a frente: peças de cima invertidas</option>
       <option value="pass">Frente a frente: todas as peças giram</option>
     </select></div>
-    <div class="ver">Versão 17</div>
+    <label class="optlbl" style="margin-top:12px">Backup deste aparelho</label>
+    <div class="bkpbtns"><button type="button" class="btn mini" id="bBkpExp">Exportar backup (.json)</button><button type="button" class="btn mini" id="bBkpImp">Importar backup</button><input type="file" id="bkpFile" accept=".json,application/json" hidden></div>
+    <div class="ver">Versão 18</div>
     <div class="ver" id="verMarcas"></div>
   </div>
 
@@ -916,6 +944,23 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none;height:100
 
 <script>
 (()=>{
+// ---------- Aparência do app: Automático (segue o aparelho), Claro ou Escuro ----------
+const APP_TEMAS=[['auto','Automático'],['light','Claro'],['dark','Escuro']];
+let APP_TEMA='auto';
+try{const t=localStorage.getItem('xadrez-rei-tirano-v1-tema-app');if(APP_TEMAS.some(x=>x[0]===t))APP_TEMA=t;}catch(e){}
+function aplicarTemaApp(){
+  const r=document.documentElement;
+  if(APP_TEMA==='auto')delete r.dataset.theme;else r.dataset.theme=APP_TEMA;
+  const ml=document.getElementById('metaThemeL'),md=document.getElementById('metaThemeD');
+  if(ml&&md){
+    if(APP_TEMA==='auto'){ml.content='#e4e9ee';ml.media='(prefers-color-scheme: light)';md.content='#10161e';md.media='(prefers-color-scheme: dark)';}
+    else{const cor=APP_TEMA==='dark'?'#10161e':'#e4e9ee';ml.content=cor;ml.media='all';md.content=cor;md.media='not all';}
+  }
+  const el=document.getElementById('appTemas');if(!el)return;
+  el.innerHTML=APP_TEMAS.map(([id,nome])=>`<button type="button" role="radio" aria-checked="${id===APP_TEMA}" data-at="${id}"${id===APP_TEMA?' class="on"':''}>${nome}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{APP_TEMA=b.dataset.at;try{localStorage.setItem('xadrez-rei-tirano-v1-tema-app',APP_TEMA);}catch(e){}aplicarTemaApp();});
+}
+aplicarTemaApp();
 // ---------- Temas do tabuleiro: Padrão v15 (o padrão), Padrão v14 (o de antes), Roxo, Verde, Madeira e Cinza ----------
 const TEMAS=[['v15','Padrão v15','#e8edf2','#62778f'],['v14','Padrão v14','#d8dfe7','#62778f'],['roxo','Roxo','#ece4f5','#8466aa'],
   ['verde','Verde','#eeeed2','#769656'],['madeira','Madeira','#f0d9b5','#b58863'],['cinza','Cinza','#e6e6e6','#8b8b8b']];
@@ -1661,8 +1706,21 @@ function insufficient(b){
 const material=(b,c)=>b.reduce((a,p)=>a+(p&&col(p)===c?VAL[typ(p)]:0),0);
 
 // ---------- Sons (sintetizados, sem arquivos) ----------
-let AC=null,muted=false;
+let AC=null,muted=false,VOL=1,MASTER=null;
 try{muted=localStorage.getItem(STORE+'-mute')==='1';}catch(e){}
+try{const v=parseFloat(localStorage.getItem(STORE+'-vol'));if(Number.isFinite(v))VOL=Math.max(0,Math.min(1,v));}catch(e){}
+function master(){
+  if(!MASTER||MASTER.context!==AC){MASTER=AC.createGain();MASTER.gain.value=VOL;MASTER.connect(AC.destination);}
+  return MASTER;
+}
+function setVolume(v){
+  VOL=Math.max(0,Math.min(1,v));
+  if(MASTER&&AC&&MASTER.context===AC)MASTER.gain.value=VOL;
+  if(VOL<=0)pararKeepalive();
+  const r=$('volRng'),lb=$('volVal');
+  if(r)r.value=String(Math.round(VOL*100));
+  if(lb)lb.textContent=Math.round(VOL*100)+'%';
+}
 // Mantém a saída de áudio acordada enquanto o jogador pensa entre os lances:
 // sem isso, celulares (Android/iOS) e fones Bluetooth entram em repouso após ~3 s de silêncio
 // e engolem os primeiros 15–30 ms do próximo som — justamente onde está quase toda a batida do lance.mp3.
@@ -1682,7 +1740,7 @@ function pararKeepalive(imediato=false){
   }catch(_){try{osc.disconnect();g.disconnect();}catch(__){}}
 }
 function armarKeepalive(){
-  if(muted||document.hidden||!AC||AC.state!=='running')return;
+  if(muted||VOL<=0||document.hidden||!AC||AC.state!=='running')return;
   clearTimeout(kaTimer);kaTimer=setTimeout(()=>pararKeepalive(),KA_IDLE_MS);
   if(kaOsc&&kaGain&&kaGain.context===AC)return;
   pararKeepalive(true);
@@ -1697,12 +1755,12 @@ function armarKeepalive(){
 function ac(){
   if(!AC||AC.state==='closed'){
     const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
-    pararKeepalive(true);BUS=null;
+    pararKeepalive(true);BUS=null;MASTER=null;
     const ctx=new C();AC=ctx;
     ctx.onstatechange=()=>{
       if(AC!==ctx)return;
       if(ctx.state!=='running')pararKeepalive(true);
-      else if(!muted&&!document.hidden&&Date.now()-ultAcaoSom<KA_IDLE_MS)armarKeepalive();
+      else if(!muted&&VOL>0&&!document.hidden&&Date.now()-ultAcaoSom<KA_IDLE_MS)armarKeepalive();
     };
     decodificar();
   }
@@ -1747,7 +1805,7 @@ function decodificarUm(k){
 function decodificar(){for(const k of Object.keys(RAW))decodificarUm(k);}
 function tocarArquivo(k,atraso=.015){
   const s=BUFS[k];if(!s||!AC||AC.state!=='running')return false;
-  const n=AC.createBufferSource();n.buffer=s.buf;n.connect(AC.destination);
+  const n=AC.createBufferSource();n.buffer=s.buf;n.connect(master());
   n.onended=()=>{try{n.disconnect();}catch(_){}};
   n.start(AC.currentTime+atraso,s.start);return true;
 }
@@ -1761,36 +1819,36 @@ function renderSndInfo(){
   el.textContent=t;
 }
 function acordarSom(){
-  if(muted)return;
+  if(muted||VOL<=0)return;
   ultAcaoSom=Date.now();
   const a=ac();if(!a)return;
   if(a.state==='running')armarKeepalive();
-  else a.resume().then(()=>{if(!muted&&!document.hidden&&AC===a&&a.state==='running')armarKeepalive();}).catch(()=>{});
+  else a.resume().then(()=>{if(!muted&&VOL>0&&!document.hidden&&AC===a&&a.state==='running')armarKeepalive();}).catch(()=>{});
 }
 ['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,acordarSom,{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){pararKeepalive();return;}
-  if(!muted&&AC&&Date.now()-ultAcaoSom<KA_IDLE_MS)acordarSom();
+  if(!muted&&VOL>0&&AC&&Date.now()-ultAcaoSom<KA_IDLE_MS)acordarSom();
 });
-window.addEventListener('pageshow',()=>{if(!muted&&AC&&!document.hidden)acordarSom();});
+window.addEventListener('pageshow',()=>{if(!muted&&VOL>0&&AC&&!document.hidden)acordarSom();});
 carregarSons();
 function knock(t,gain,freq,out){ // estalo de madeira
   const a=AC,len=Math.floor(a.sampleRate*.06),buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);
   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,4);
   const n=a.createBufferSource();n.buffer=buf;
   const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=freq;bp.Q.value=1.2;
-  const g=a.createGain();g.gain.value=gain;out=out||a.destination;n.connect(bp).connect(g).connect(out);n.start(t);
+  const g=a.createGain();g.gain.value=gain;out=out||master();n.connect(bp).connect(g).connect(out);n.start(t);
   const o=a.createOscillator(),og=a.createGain();o.frequency.setValueAtTime(freq/9,t);o.frequency.exponentialRampToValueAtTime(freq/18,t+.08);
   og.gain.setValueAtTime(gain*.6,t);og.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(og).connect(out);o.start(t);o.stop(t+.1);
 }
 function tone(t,f,dur,gain=.12,type='sine',out){
   const a=AC,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  o.connect(g).connect(out||a.destination);o.start(t);o.stop(t+dur+.02);
+  o.connect(g).connect(out||master());o.start(t);o.stop(t+dur+.02);
 }
 let BUS=null;
 function bus(){ // limitador só para os sons novos, evita estourar quando várias camadas somam
-  if(!BUS||BUS.context!==AC){BUS=AC.createGain();BUS.gain.value=.85;BUS.connect(AC.destination);}
+  if(!BUS||BUS.context!==AC){BUS=AC.createGain();BUS.gain.value=.85;BUS.connect(master());}
   return BUS;
 }
 function thump(t,f0,f1,dur,gain){ // baque grave com queda de afinação
@@ -1825,7 +1883,7 @@ function buzz(t,dur,f){ // zumbido elétrico com tremolo, caindo de afinação (
   lp.connect(trem).connect(out).connect(bus());lfo.start(t);lfo.stop(t+dur+.03);
 }
 function tocarAgora(kind,atraso=.015){
-  if(muted||!AC||AC.state!=='running')return;
+  if(muted||VOL<=0||!AC||AC.state!=='running')return;
   try{if(tocarArquivo(kind,atraso))return;}catch(e){}
   try{sfxRaw(kind,atraso);}
   catch(e){
@@ -1834,7 +1892,7 @@ function tocarAgora(kind,atraso=.015){
   }
 }
 function sfx(kind){
-  if(muted)return;
+  if(muted||VOL<=0)return;
   ultAcaoSom=Date.now();
   const a=ac();if(!a)return;
   if(a.state==='running'){
@@ -1846,7 +1904,7 @@ function sfx(kind){
   // Áudio suspenso ou interrompido: espera o contexto retomar antes de disparar o som, evitando cortar o ataque
   const t0=Date.now();
   a.resume().then(()=>{
-    if(muted||AC!==a||a.state!=='running'||Date.now()-t0>1200)return;
+    if(muted||VOL<=0||AC!==a||a.state!=='running'||Date.now()-t0>1200)return;
     armarKeepalive();
     tocarAgora(kind,.045);
   }).catch(()=>{});
@@ -1894,6 +1952,68 @@ function sfxRaw(kind,atraso=.03){
 // ---------- Estado da partida ----------
 let G=null,selected=-1,targets=[],legalNow=[],modalOpen=false,view=null,ANIM=null,ILG=null,INTRO=null;
 const ANIM_MS=1600;const cellHTML=[],cellBadge=[];
+// ---------- Tela acesa (Wake Lock), avisos online (título/vibração) e pré-lance ----------
+const TITULO_BASE='Xadrez Rei Tirano';
+let WAKE_ON=true,wakeLock=null,VIBRA=true,PREMOVE_ON=true,PREMOVE=null,pmSel=-1,pmTargets=[];
+try{WAKE_ON=localStorage.getItem(STORE+'-wakelock')!=='0';}catch(e){}
+try{VIBRA=localStorage.getItem(STORE+'-vibra')!=='0';}catch(e){}
+try{PREMOVE_ON=localStorage.getItem(STORE+'-premove')!=='0';}catch(e){}
+function vibrar(p){if(!VIBRA)return;try{if(navigator.vibrate)navigator.vibrate(p);}catch(_){}}
+function atualizarTitulo(){
+  const minhaVez=!!(G&&G.online&&!G.result&&!G.online.waiting&&cur().turn===G.online.me);
+  document.title=minhaVez?`● Sua vez — ${TITULO_BASE}`:TITULO_BASE;
+}
+function precisaTelaAcesa(){return WAKE_ON&&!document.hidden&&!!G&&!G.result&&!G.fromArchive;}
+function atualizarWakeLock(){
+  if(!('wakeLock' in navigator&&navigator.wakeLock&&navigator.wakeLock.request))return;
+  if(precisaTelaAcesa()){
+    if(!wakeLock)navigator.wakeLock.request('screen').then(wl=>{
+      if(!precisaTelaAcesa()){wl.release().catch(()=>{});return;}
+      wakeLock=wl;wl.addEventListener('release',()=>{if(wakeLock===wl)wakeLock=null;});
+    }).catch(()=>{});
+  }else if(wakeLock){const wl=wakeLock;wakeLock=null;wl.release().catch(()=>{});}
+}
+function limparPremove(){PREMOVE=null;pmSel=-1;pmTargets=[];}
+function premoveCor(){
+  if(!PREMOVE_ON||!G||modalOpen||REV||view!==null||G.result)return null;
+  if(G.online&&!G.online.waiting&&cur().turn!==G.online.me)return G.online.me;
+  if(G.bot&&cur().turn===G.bot.color)return other(G.bot.color);
+  return null;
+}
+function premoveAlvos(b,from){ // casas possíveis em pré-lance (validado contra legalNow na hora de jogar)
+  const p=b[from];if(!p)return [];
+  const t=typ(p),c=col(p),[r0,f0]=rc(from),out=new Set();
+  const add=(r,f)=>{if(inB(r,f)){const sq=idx(r,f);if(sq!==from)out.add(sq);}};
+  const ray=(dr,df)=>{for(let r=r0+dr,f=f0+df;inB(r,f);r+=dr,f+=df)out.add(idx(r,f));};
+  if(t==='p'){
+    const dir=c==='w'?-1:1;
+    add(r0+dir,f0);if(r0===(c==='w'?6:1))add(r0+2*dir,f0);
+    add(r0+dir,f0-1);add(r0+dir,f0+1);
+  }else if(t==='n'||t==='l'){
+    for(const[dr,df]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(r0+dr,f0+df);
+    if(t==='l')for(const[dr,df]of[[-1,0],[1,0],[0,-1],[0,1]])ray(dr,df);
+  }else if(t==='b'||t==='a'){
+    for(const[dr,df]of[[-1,-1],[-1,1],[1,-1],[1,1]])ray(dr,df);
+    if(t==='a')for(const[dr,df]of[[-1,0],[1,0],[0,-1],[0,1]])add(r0+dr,f0+df);
+  }else if(t==='r'||t==='m'){
+    for(const[dr,df]of[[-1,0],[1,0],[0,-1],[0,1]])ray(dr,df);
+    if(t==='m')for(const[dr,df]of[[-1,-1],[-1,1],[1,-1],[1,1]])add(r0+dr,f0+df);
+  }else if(t==='q'){
+    for(const[dr,df]of[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]])ray(dr,df);
+  }else if(t==='k'){
+    for(const[dr,df]of[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]])add(r0+dr,f0+df);
+    if(from===60){out.add(62);out.add(58);}else if(from===4){out.add(6);out.add(2);}
+  }
+  return [...out];
+}
+function executarPremove(pm,esperado){
+  if(!pm||!G||G.result||modalOpen||REV||view!==null||G.states.length-1!==esperado)return;
+  if(botTurn()||remoteTurn())return;
+  const ms=legalNow.filter(x=>x.from===pm.from&&x.to===pm.to);
+  if(!ms.length){render();return;}
+  if(ms[0].promo){askPromo(ms);return;}
+  doMove(ms[0]);
+}
 // revisão de partida sem bot e sem online (amigo no mesmo aparelho ou partida salva): tudo na posição normal, sem girar nada
 const revNormal=()=>REV&&!!G&&!G.bot&&!G.online;
 let REVORI=null; // orientação do tabuleiro nessa revisão: começa com as brancas embaixo; o botão Girar muda só ela
@@ -1908,7 +2028,7 @@ const refresh=()=>{legalNow=allLegal(cur());};
 const countKey=k=>G.keys.filter(x=>x===k).length;
 
 function newGame(baseMin=0,incSec=0,bot=null,names=null,manterSala=false){
-  REV=false;ILG=null;INTRO=null;cancelarDrag();if(!manterSala)fecharSala();
+  REV=false;ILG=null;INTRO=null;cancelarDrag();limparPremove();if(!manterSala)fecharSala();
   if(G)cancelBot();
   EVCACHE.clear();CLSCACHE.clear();SECCACHE.clear();evShown=null;
   const prev=G,s0=initState(),lg=allLegal(s0);
@@ -1919,7 +2039,7 @@ function newGame(baseMin=0,incSec=0,bot=null,names=null,manterSala=false){
   selected=-1;targets=[];view=null;legalNow=lg;save();render();setTimeout(maybeBot,300);
 }
 function stopClock(){const c=G.clock;if(c.base&&c.running){const t=cur().turn;c[t]=Math.max(0,c[t]-(Date.now()-c.last));c.running=false;}}
-function end(w,text,snd='end',dk=''){cancelBot();cancelarDrag();stopClock();G.result={winner:w,text,kind:snd,dk,t0:Date.now()};registrarPlacar(w);arquivar();registrarAmigos();if(G.moves.length&&!endQuiet)setTimeout(()=>sfx(snd),180);}
+function end(w,text,snd='end',dk=''){cancelBot();cancelarDrag();limparPremove();stopClock();G.result={winner:w,text,kind:snd,dk,t0:Date.now()};registrarPlacar(w);arquivar();registrarAmigos();atualizarWakeLock();if(G.moves.length&&!endQuiet)setTimeout(()=>sfx(snd),180);}
 let endQuiet=false;
 
 function evaluate(){
@@ -1981,19 +2101,25 @@ function doMove(m,opt={}){
   ANIM={ply:G.states.length-1,t0:Date.now(),from:m.from,to:m.to,cap:!!captured,promo:m.promo||'',disc:(rec.dbl?rec.ck:rec.disc).map(x=>[x,kingSq(n.b,n.turn)]),dbl:rec.dbl,conv:!!m.conv,dem:m.dem||'',ep:!!m.ep,drag:!!opt.drag,
     rook:m.castle?{K:[63,61],Q:[56,59],k:[7,5],q:[0,3]}[m.castle]:null};
   selected=-1;targets=[];view=null;
+  if(pmSel>=0){pmSel=-1;pmTargets=[];}
   evaluate();
   if(modo()==='auto'&&!G.result)G.orient=cur().turn;
   save();render();
   { const n=cur(),chk=inCheck(n,n.turn);
     sfx(m.conv?'convert':m.dem==='p'?'demote':m.self?'self':m.promo?'promote':m.castle?'castle':captured?'capture':'move');
     if(papaSq>=0)setTimeout(()=>sfx('martyr'),160);
-    if(!G.result&&chk)setTimeout(()=>sfx('check'),110); }
+    if(!G.result&&chk)setTimeout(()=>sfx('check'),110);
+    if(opt.remote)vibrar(chk?[35,45,35]:25); }
   if(G.claim){const cl=G.claim;G.claim=null;save();if(!G.result&&cl.by===s.turn)resolveClaim(cl.by,cl.kind,true);else render();}
+  if(PREMOVE&&!G.result){
+    const minhaVez=(G.online&&!G.online.waiting&&cur().turn===G.online.me)||(G.bot&&cur().turn!==G.bot.color);
+    if(minhaVez){const pm=PREMOVE,esp=G.states.length-1;limparPremove();setTimeout(()=>executarPremove(pm,esp),45);return;}
+  }
   setTimeout(maybeBot,30);
 }
 function undo(){
   if(!G.moves.length||G.fromArchive||G.online)return;
-  cancelBot();
+  cancelBot();limparPremove();
   const pop=()=>{G.states.pop();G.keys.pop();G.moves.pop();};
   pop();
   // contra o bot, volta também o lance dele, devolvendo a vez para você
@@ -2138,7 +2264,7 @@ function renderArquivo(){
 function abrirArquivada(id){
   const e=lerArquivo().find(x=>x.id===id);if(!e)return;
   const go=()=>{
-    cancelBot();cancelarDrag();fecharSala();ILG=null;INTRO=null;REV=false;EVCACHE.clear();CLSCACHE.clear();SECCACHE.clear();evShown=null;
+    cancelBot();cancelarDrag();limparPremove();fecharSala();ILG=null;INTRO=null;REV=false;EVCACHE.clear();CLSCACHE.clear();SECCACHE.clear();evShown=null;
     let s=(e.fen&&lerFEN(e.fen))||initState();const states=[s],keys=[posKey(s,allLegal(s))],moves=[];
     for(const[from,to,promo]of e.mv){const L=allLegal(s),m=acharLance(s,L,from,to,promo);if(!m)break;
       const r=mkRecord(s,m,L);moves.push(r.rec);s=r.n;states.push(s);keys.push(posKey(s,allLegal(s)));}
@@ -2157,7 +2283,9 @@ function abrirArquivada(id){
 function acoesArquivo(id){
   const e=lerArquivo().find(x=>x.id===id);if(!e)return;
   const pg=pgnDe(e),nomeArq=`xadrez-rei-tirano-${new Date(e.t0).toISOString().slice(0,16).replace(/[:T]/g,'-')}.pgn`;
-  const bts=[{label:'Rever a partida',primary:true,fn:()=>abrirArquivada(id)},{label:'Copiar PGN',fn:()=>copiarTexto(pg)}];
+  const bts=[{label:'Rever a partida',primary:true,fn:()=>abrirArquivada(id)},
+    {label:'Cartão da partida (PNG)',fn:()=>abrirCartao(e)},
+    {label:'Copiar PGN',fn:()=>copiarTexto(pg)}];
   if(navigator.share)bts.push({label:'Compartilhar PGN',fn:()=>navigator.share({title:`${e.w} × ${e.b}`,text:pg}).catch(()=>{})});
   bts.push({label:'Baixar arquivo .pgn',fn:()=>baixarTexto(pg,nomeArq)},
     {label:'Apagar esta partida',fn:()=>modal('Apagar partida',`<p>Apagar ${escH(e.w)} × ${escH(e.b)} de ${dataHora(e.t0)}?</p>`,
@@ -2486,7 +2614,7 @@ function syncSala(){
   const daRodada=x=>!!x&&(x.rd||1)===rd;
   // jogadores
   if(on.waiting&&SALA.brancas&&SALA.pretas){on.waiting=false;G.names={w:SALA.brancas.nome,b:SALA.pretas.nome};G.t0=Date.now();
-    aviso(`${G.names[other(on.me)]} entrou na sala`);if(!daRodada((SALA.lances||{})[0]))iniciarIntro();else sfx('move');}
+    aviso(`${G.names[other(on.me)]} entrou na sala`);vibrar([30,50,30]);if(!daRodada((SALA.lances||{})[0]))iniciarIntro();else sfx('move');}
   if(SALA.brancas&&SALA.pretas)G.names={w:SALA.brancas.nome,b:SALA.pretas.nome};
   for(const x of[SALA.brancas,SALA.pretas])if(x)setPais(x.nome,x.pais); // a nacionalidade que cada um escolheu
   // lances que ainda não estão no tabuleiro (um lance de outra rodada no lugar: espera chegar o desta)
@@ -2502,7 +2630,7 @@ function syncSala(){
   const il=SALA.ilegal;
   if(daRodada(il)&&!G.result&&il.n!==on.ilgVisto&&il.k===G.moves.length){on.ilgVisto=il.n;if(il.de!==on.me)ilegalRemoto(il);}
   // proposta de empate do adversário
-  if(daRodada(SALA.oferta)&&SALA.oferta.de!==on.me&&!G.result&&ofertaVista!==SALA.oferta.n){ofertaVista=SALA.oferta.n;
+  if(daRodada(SALA.oferta)&&SALA.oferta.de!==on.me&&!G.result&&ofertaVista!==SALA.oferta.n){ofertaVista=SALA.oferta.n;vibrar([30,50,30]);
     modal('Proposta de empate',`<p>${escH(nomeDe(SALA.oferta.de))} propõe empate.</p>`,
       [{label:'Recusar',fn:()=>{fb('DELETE',`salas/${on.code}/oferta`).catch(()=>{});}},
        {label:'Aceitar empate',primary:true,fn:()=>{enviarFim(null,'Empate por acordo','end','agree');fb('DELETE',`salas/${on.code}/oferta`).catch(()=>{});}}]);}
@@ -2514,14 +2642,14 @@ function syncSala(){
   // revanche
   const rv=SALA.revanche;
   if(rv&&rv.code&&rv.code!==on.code){ // pedido de uma versão antiga do app, que fazia a revanche numa sala nova
-    if(rv.por!==ONL.pid&&revancheVista!==rv.code){revancheVista=rv.code;
+    if(rv.por!==ONL.pid&&revancheVista!==rv.code){revancheVista=rv.code;vibrar([30,50,30]);
       modal('Revanche',`<p>${escH(nomeDe(other(on.me)))} quer a revanche, com as cores trocadas.</p>`,
         [{label:'Agora não'},{label:'Jogar a revanche',primary:true,fn:()=>entrarSala(rv.code,on.db,nomeDe(on.me))}]);}}
   else if(rv&&rv.rodada===rd+1&&G.result){
     if(rv.por!==ONL.pid){
       if(!rv.nao){
         if(on.pedi===rv.rodada)aceitarRevanche(); // os dois pediram: começa direto
-        else if(revancheVista!==rv.n){revancheVista=rv.n;
+        else if(revancheVista!==rv.n){revancheVista=rv.n;vibrar([30,50,30]);
           modal('Revanche',`<p>${escH(nomeDe(other(on.me)))} quer a revanche, aqui mesmo na sala, com as cores trocadas.</p>`,
             [{label:'Agora não',fn:recusarRevanche},{label:'Jogar a revanche',primary:true,fn:aceitarRevanche}]);}}}
     else if(rv.nao&&on.pedi===rv.rodada){on.pedi=0;aviso(`${nomeDe(other(on.me))} não quer a revanche agora`);}}
@@ -2561,7 +2689,7 @@ async function criarSala(nome,cor,tc,pais,contaDerrota=false){
   ONL.db=normDb(ONL.db);salvarOnl();
   if(!ONL.db){aviso('Configure o endereço do Firebase nas opções');return;}
   const code=novoCodigo(),me=cor==='r'?(Math.random()<.5?'w':'b'):cor,eu={nome:nome||'Eu',id:ONL.pid,...(pais?{pais}:{})};
-  const sala={criada:{'.sv':'timestamp'},versao:'17',rodada:1,tc:{base:tc[0],inc:tc[1]},brancas:me==='w'?eu:null,pretas:me==='b'?eu:null};
+  const sala={criada:{'.sv':'timestamp'},versao:'18',rodada:1,tc:{base:tc[0],inc:tc[1]},brancas:me==='w'?eu:null,pretas:me==='b'?eu:null};
   try{await fb('PUT',`salas/${code}`,sala);}
   catch(e){modal('Não deu para criar a sala',`<p>O Firebase não respondeu (${escH(e.message)}). Confira o endereço do banco e as regras. No link do artefato do claude.ai o jogo online não funciona: use o app do GitHub.</p>`,[{label:'OK',primary:true}]);return;}
   if(contaDerrota&&G&&G.bot)registrarPlacar(G.bot.color);
@@ -3261,6 +3389,16 @@ function jogar(m,opt){if(m.ilg)return tentarIlegal(m,opt);doMove(m,opt);}
 function onSquare(sq){
   if(modalOpen||REV)return;
   if(view!==null)return goTo(G.states.length-1); // tocar no tabuleiro durante o histórico volta para a posição atual
+  const pmc=premoveCor();
+  if(pmc){
+    const s=cur(),p=s.b[sq];
+    if(pmSel>=0){
+      if(pmTargets.includes(sq)){PREMOVE={from:pmSel,to:sq,promo:''};pmSel=-1;pmTargets=[];return render();}
+      if(sq===pmSel){limparPremove();return render();}
+    }
+    if(p&&col(p)===pmc){pmSel=sq;pmTargets=premoveAlvos(s.b,sq);return render();}
+    limparPremove();return render();
+  }
   if(G.result||botTurn()||remoteTurn())return;
   const s=cur(),p=s.b[sq];
   if(selected>=0){
@@ -3307,7 +3445,7 @@ function modal(title,body,buttons,who,stack){ // botão com valida(): só fecha 
 }
 function closeModal(){$('modal').hidden=true;modalOpen=false;}
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modalOpen)closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(modalOpen)closeModal();else if(PREMOVE||pmSel>=0){limparPremove();render();}}});
 
 
 // efeitos de empate que ocupam o tabuleiro inteiro
@@ -3351,7 +3489,7 @@ function tentarIlegal(m,opt={}){
   ILG={t0:Date.now(),ply:G.states.length-1,by:c,from:m.from,to:m.to,tipo:rei?'rei':'crava',self:!!m.self,rei:k0,alvo,at,drag:!!opt.drag,pen:!!G.clock.base};
   if(G.clock.base&&!opt.remote)G.clock[en]+=ILG_PEN; // a punição: 30 segundos para o adversário
   selected=-1;targets=[];
-  setTimeout(()=>sfx('ilegal'),opt.drag?40:230);
+  setTimeout(()=>{sfx('ilegal');vibrar([40,30,60]);},opt.drag?40:230);
   if(G.online&&!opt.remote){const on=G.online,nn=Date.now();on.ilgVisto=nn;
     mandar(`salas/${on.code}/ilegal`,{n:nn,de:c,rd:on.rodada||1,k:G.moves.length,f:m.from,t:m.to,tipo:ILG.tipo,wt:G.clock.w,bt:G.clock.b});}
   save();render();
@@ -3470,8 +3608,13 @@ function moveGhost(x,y){
 board.addEventListener('pointerdown',e=>{
   if(MOVE_MODE==='tap'||e.button>0||!G)return;
   const el=e.target.closest('.sq');if(!el)return;
-  if(modalOpen||REV||view!==null||G.result||botTurn()||remoteTurn())return;
+  if(modalOpen||REV||view!==null||G.result)return;
   const sq=+el.dataset.sq,s=cur(),p=s.b[sq];
+  if(botTurn()||remoteTurn()){
+    const pmc=premoveCor();if(!pmc||!p||col(p)!==pmc)return;
+    DRAG={from:sq,p,premove:true,x0:e.clientX,y0:e.clientY,active:false,over:-1,pid:e.pointerId,touch:e.pointerType!=='mouse',sz:board.getBoundingClientRect().width/8};
+    return;
+  }
   if(!p||col(p)!==s.turn)return; // só começa arrasto numa peça de quem joga
   DRAG={from:sq,p,x0:e.clientX,y0:e.clientY,active:false,over:-1,pid:e.pointerId,touch:e.pointerType!=='mouse',sz:board.getBoundingClientRect().width/8};
 });
@@ -3480,7 +3623,8 @@ board.addEventListener('pointermove',e=>{
   if(!DRAG.active){
     if(Math.hypot(e.clientX-DRAG.x0,e.clientY-DRAG.y0)<7)return;
     DRAG.active=true;try{board.setPointerCapture(e.pointerId);}catch(_){}
-    if(selected!==DRAG.from){select(DRAG.from);render();}
+    if(DRAG.premove){if(pmSel!==DRAG.from){pmSel=DRAG.from;pmTargets=premoveAlvos(cur().b,DRAG.from);render();}}
+    else if(selected!==DRAG.from){select(DRAG.from);render();}
     ghost=document.createElement('div');ghost.className='ghost'+(DRAG.touch?' big':'');
     ghost.style.width=ghost.style.height=DRAG.sz+'px';ghost.style.fontSize=(DRAG.sz*.832)+'px';
     ghost.innerHTML=glyph(DRAG.p,upOf0(DRAG.p),'','',marcada(DRAG.p,origens()[G.states.length-1][DRAG.from]));document.body.appendChild(ghost);
@@ -3488,7 +3632,7 @@ board.addEventListener('pointermove',e=>{
   }
   moveGhost(e.clientX,e.clientY);
   const sq=sqAt(e.clientX,e.clientY);
-  DRAG.over=targets.some(m=>m.to===sq)?sq:-1;dragCells();
+  DRAG.over=(DRAG.premove?pmTargets.includes(sq):targets.some(m=>m.to===sq))?sq:-1;dragCells();
 });
 function endDrag(){if(ghost){ghost.remove();ghost=null;}document.body.classList.remove('grabbing');board.classList.remove('touchdrag');}
 function cancelarDrag(){if(DRAG){DRAG=null;endDrag();dragCells();}}
@@ -3499,12 +3643,18 @@ board.addEventListener('pointerup',e=>{
   suppressClick=true;setTimeout(()=>{suppressClick=false;},0);
   const to=sqAt(e.clientX,e.clientY);
   endDrag();dragCells();
+  if(d.premove){
+    if(premoveCor()&&pmTargets.includes(to)){PREMOVE={from:d.from,to,promo:''};pmSel=-1;pmTargets=[];render();}
+    else{limparPremove();render();}
+    return;
+  }
   const ms=targets.filter(m=>m.from===d.from&&m.to===to);
   if(!ms.length){render();return;} // soltou fora de uma casa válida: a peça volta e continua selecionada
   if(ms[0].promo&&!ms[0].ilg)return askPromo(ms,{drag:true});
   jogar(ms[0],{drag:true}); // arrastando, comer a própria peça com o rei não pede confirmação
 });
 board.addEventListener('pointercancel',e=>{if(DRAG&&e.pointerId===DRAG.pid){DRAG=null;endDrag();dragCells();}});
+board.addEventListener('contextmenu',e=>{if(PREMOVE||pmSel>=0){e.preventDefault();limparPremove();render();}});
 
 
 function render(){
@@ -3541,11 +3691,13 @@ function render(){
     const sq=O==='w'?d:63-d,el=cells[d],[r,f]=rc(sq);
     let cls='sq '+(((r+f)&1)?'dk':'lt');
     if(last&&(sq===last.from||sq===last.to))cls+=' last';
-    if(sq===selected)cls+=' sel';
+    if(view===null&&PREMOVE&&(sq===PREMOVE.from||sq===PREMOVE.to))cls+=' pm';
+    if(sq===selected||(view===null&&sq===pmSel))cls+=' sel';
     if(DRAG&&DRAG.active&&sq===DRAG.from)cls+=' dragsrc';
     if(DRAG&&DRAG.active&&sq===DRAG.over)cls+=' dragover';
     if(sq===chk)cls+=fimTipo==='mate'?' check mate':' check';
     const t=tset.get(sq);if(t)cls+=t.self?' self':t.conv?' convt':t.dem?' demt':(s.b[sq]?' cap':' dot');
+    else if(view===null&&pmSel>=0&&pmTargets.includes(sq))cls+=' pmdot';
     if(s.link&&(sq===s.link.to||sq===s.link.papa))cls+=' linked'; // vínculo ativo: se a convertida for capturada agora, o Papa morre junto
     el.className=cls;el.dataset.sq=sq;
     const p=esp&&s.b[sq]&&col(s.b[sq])!==G.online.me?'':s.b[sq];let extra='',style='',promoHere=false,pdx=0,pdy=0;
@@ -3606,8 +3758,8 @@ function render(){
   else if(G.online&&G.online.waiting){st.className='';st.innerHTML=`Esperando o adversário entrar na sala <strong>${G.online.code}</strong>…`;}
   else if(ilg){st.className='ilegal';const quem=G.online&&ilg.by!==G.online.me?`${escH(nomeDe(ilg.by))}: `:'';
     st.innerHTML=`<b>Lance ilegal!</b> ${quem}${ilg.tipo==='crava'?'a peça está cravada no rei':ilg.self?'o rei não pode comer peça própria defendida':'o rei não pode ir para uma casa atacada'}${ilg.pen?` · +0:30 para ${escH(nomeDe(other(ilg.by)))}`:''}`;}
-  else if(G.online&&cur().turn!==G.online.me){st.className='';st.innerHTML=`Vez de ${escH(nomeDe(s.turn))} (${NAME[s.turn]})`+(chk>=0?' · <b>Xeque!</b>':'');}
-  else if(botTurn()){st.className='';st.innerHTML=`Bot pensando…`+(chk>=0?' · <b>Xeque!</b>':'');}
+  else if(G.online&&cur().turn!==G.online.me){st.className='';st.innerHTML=`Vez de ${escH(nomeDe(s.turn))} (${NAME[s.turn]})`+(chk>=0?' · <b>Xeque!</b>':'')+(PREMOVE?' · <span style="color:#4db8eb">pré-lance marcado</span>':'');}
+  else if(botTurn()){st.className='';st.innerHTML=`Bot pensando…`+(chk>=0?' · <b>Xeque!</b>':'')+(PREMOVE?' · <span style="color:#4db8eb">pré-lance marcado</span>':'');}
   else{st.className='';st.innerHTML=`Vez das ${NAME[s.turn]}`+(chk>=0?' · <b>Xeque!</b>':'')+(G.claim?' · <span style="color:var(--gold)">reivindicação declarada, faça o lance</span>':'');}
   const n=G.states.length-1;
   $('nFirst').disabled=$('nPrev').disabled=P===0;
@@ -3623,11 +3775,12 @@ function render(){
   document.documentElement.classList.toggle('locked',!!G.lock);
   $('bSound').textContent=muted?'🔇':'🔊';
   $('bLock').textContent=G.lock?'🔒':'🔓';$('bLock').classList.toggle('on',!!G.lock);
+  const bc=$('bCard');if(bc)bc.hidden=!(G.result&&G.moves.length&&!REV);
   renderMoves();renderClocks();renderPlacar();renderAmigos();renderDisc();renderPromoFx();renderOnline();renderIlgLinhas();renderVs();
   renderCoroa(crSq,crSq>=0&&upOf(s.b[crSq]),crSq>=0&&!!G.result.t0&&Date.now()-G.result.t0<4000);
   const eo=$('evOpt');eo.checked=barOn();eo.disabled=!G.bot;$('evOptRow').style.opacity=G.bot?1:.5;
   const co=$('clsOpt');co.checked=clsOn();co.disabled=!G.bot;$('clsOptRow').style.opacity=G.bot?1:.5;
-  renderEval();renderClsSummary();renderReview();pump();
+  renderEval();renderClsSummary();renderReview();atualizarTitulo();atualizarWakeLock();pump();
 }
 let cmdEra=null; // orientação já desenhada do painel de comandos (null: ainda não desenhado, entra sem animação)
 function renderCmd(){
@@ -3745,7 +3898,19 @@ $('moves').addEventListener('click',e=>{const el=e.target.closest('[data-ply]');
 document.addEventListener('keydown',e=>{if(modalOpen||e.target.closest('input,select'))return;
   const k={ArrowLeft:()=>goTo(ply()-1),ArrowRight:()=>goTo(ply()+1),Home:()=>goTo(0),End:()=>goTo(G.states.length-1)}[e.key];
   if(k){e.preventDefault();k();}});
-$('bSound').onclick=()=>{muted=!muted;try{localStorage.setItem(STORE+'-mute',muted?'1':'0');}catch(e){}if(muted)pararKeepalive();else sfx('move');render();};
+$('bSound').onclick=()=>{muted=!muted;try{localStorage.setItem(STORE+'-mute',muted?'1':'0');}catch(e){}if(muted)pararKeepalive();else{if(VOL<=0){setVolume(1);try{localStorage.setItem(STORE+'-vol','1');}catch(_){}}sfx('move');}render();};
+setVolume(VOL);
+$('volRng').oninput=e=>{const v=(+e.target.value||0)/100;setVolume(v);try{localStorage.setItem(STORE+'-vol',String(VOL));}catch(_){}};
+$('volRng').onchange=()=>{if(!muted&&VOL>0)sfx('move');};
+$('premoveOpt').checked=PREMOVE_ON;
+$('premoveOpt').onchange=e=>{PREMOVE_ON=e.target.checked;try{localStorage.setItem(STORE+'-premove',PREMOVE_ON?'1':'0');}catch(_){}if(!PREMOVE_ON){limparPremove();render();}};
+$('wakeOpt').checked=WAKE_ON;
+if(!('wakeLock' in navigator&&navigator.wakeLock&&navigator.wakeLock.request)){$('wakeOpt').disabled=true;$('wakeOptRow').style.opacity=.55;}
+$('wakeOpt').onchange=e=>{WAKE_ON=e.target.checked;try{localStorage.setItem(STORE+'-wakelock',WAKE_ON?'1':'0');}catch(_){}atualizarWakeLock();};
+$('vibraOpt').checked=VIBRA;
+$('vibraOpt').onchange=e=>{VIBRA=e.target.checked;try{localStorage.setItem(STORE+'-vibra',VIBRA?'1':'0');}catch(_){}if(VIBRA)vibrar(25);};
+$('bCard').onclick=()=>abrirCartao();
+$('revCard').onclick=()=>abrirCartao();
 $('evOpt').onchange=e=>{if(!G.bot)return;G.bot.evalBar=e.target.checked;save();render();};
 $('clsOpt').onchange=e=>{if(!G.bot)return;G.bot.classify=e.target.checked;save();render();};
 $('bZerar').onclick=()=>modal('Zerar placar','<p>Apagar vitórias, empates e derrotas de todos os bots?</p>',
@@ -3776,6 +3941,7 @@ $('dbUrl').onchange=e=>{ONL.db=normDb(e.target.value);e.target.value=ONL.db;salv
 $('bAmAtual').onclick=()=>{sincronizarAmigos(true);if(!normDb(ONL.db))aviso('Sem Firebase: o placar fica só neste aparelho');};
 $('placarAm').addEventListener('click',e=>{const tr=e.target.closest('[data-par]');if(tr)abrirPar(tr.dataset.par);});
 document.addEventListener('visibilitychange',()=>{
+  atualizarWakeLock();
   if(document.hidden){if(G&&G.online)onlSyncOk=false;return;}
   sincronizarAmigos();
   if(G&&G.online){ouvirSala();enviar();}
@@ -3786,6 +3952,214 @@ $('bUndo').onclick=()=>{if(REV)closeReview();undo();};
 $('bFlip').onclick=()=>{if(revNormal()){REVORI=other(ori());render();return;}G.orient=other(G.orient);save();render();};
 $('mode').onchange=e=>{G.mode=e.target.value;if(G.mode==='auto'&&!G.result)G.orient=cur().turn;save();render();};
 $('bLock').onclick=()=>{G.lock=!G.lock;if(G.lock)$('barTop').scrollIntoView({block:'start'});save();render();aplicarZoom(G.lock);}; // travar muda o limite do zoom
+
+// ---------- Cartão de resumo da partida (PNG para compartilhar no WhatsApp) ----------
+function carregarBandeiraImg(code){
+  if(!code||!BANDEIRA[code])return Promise.resolve(null);
+  return new Promise(res=>{
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20" width="90" height="60">${BANDEIRA[code]}</svg>`;
+    const img=new Image();
+    img.onload=()=>res(img);img.onerror=()=>res(null);
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  });
+}
+function dadosCartao(arq){
+  if(arq){
+    let s=(arq.fen&&lerFEN(arq.fen))||initState(),last=null;
+    for(const[from,to,promo]of arq.mv||[]){const L=allLegal(s),m=acharLance(s,L,from,to,promo);if(!m)break;last={from,to};s=apply(s,m);}
+    const kw=chaveNome(arq.w),kb=chaveNome(arq.b),par=kw&&kb&&kw!==kb&&!arq.bot?[kw,kb].sort().join('~'):null;
+    const pl=par&&AM[par]?contarPar(par,{[kw]:arq.w,[kb]:arq.b}):null;
+    const wWin=arq.res==='1-0',bWin=arq.res==='0-1';
+    const chkSq=inCheck(s,s.turn)?kingSq(s.b,s.turn):-1;
+    return {w:arq.w,b:arq.b,res:arq.res,wWin,bWin,term:termoNome(arq),t0:arq.t0,tc:arq.tc||'-',
+      sub:origemDe(arq),lances:nLances(arq),board:s.b,last,chkSq,mate:arq.kind==='mate',
+      orient:arq.bot?other(arq.bot.color):'w',pl:pl&&pl.n?pl:null,accW:null,accB:null};
+  }
+  const s=cur(),last=G.moves[G.moves.length-1]||null,w=nomeDe('w'),b=nomeDe('b');
+  const res=G.result?(G.result.dk==='open'?'*':resPGN(G.result.winner)):'*';
+  const tc=G.clock.base?`${G.clock.base/1000}+${G.clock.inc/1000}`:'-';
+  const sub=G.bot?`Contra o bot nível ${G.bot.level} (${BOT_NIV[G.bot.level].nome})`:G.online?'Partida online':'Partida entre amigos';
+  const p=parDaPartida(),pl=p?contarPar(p.par,{[p.kw]:p.nw,[p.kb]:p.nb}):null;
+  const AE=accEntries(),accW=gameAcc(AE.filter(d=>d.c==='w')),accB=gameAcc(AE.filter(d=>d.c==='b'));
+  const chkSq=inCheck(s,s.turn)?kingSq(s.b,s.turn):-1;
+  const term=termoNome({w,b,res,term:G.result?G.result.text:''});
+  return {w,b,res,wWin:res==='1-0',bWin:res==='0-1',term,t0:G.t0||Date.now(),tc,sub,
+    lances:nLances({san:G.moves}),board:s.b,last,chkSq,mate:!!(G.result&&G.result.kind==='mate'),
+    orient:ori(),pl:pl&&pl.n?pl:null,accW,accB};
+}
+function rrect(ctx,x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+}
+function truncTxt(ctx,txt,maxW){
+  let s=String(txt||'');if(ctx.measureText(s).width<=maxW)return s;
+  while(s.length>1&&ctx.measureText(s+'…').width>maxW)s=s.slice(0,-1);return s+'…';
+}
+async function gerarCartaoBlob(info){
+  const W=1080,H=1340,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  const ctx=cv.getContext('2d');
+  const bgG=ctx.createLinearGradient(0,0,0,H);bgG.addColorStop(0,'#131b26');bgG.addColorStop(1,'#0c1118');
+  ctx.fillStyle=bgG;ctx.fillRect(0,0,W,H);
+  // moldura superior com detalhe dourado
+  ctx.fillStyle='#e0b04a';ctx.fillRect(0,0,W,8);
+  // cabeçalho
+  ctx.textBaseline='middle';
+  ctx.fillStyle='#e0b04a';ctx.font='700 44px "Pecas Rei Tirano",serif';ctx.fillText('♚',56,74);
+  ctx.fillStyle='#eef3f8';ctx.font='700 42px Spectral,Georgia,serif';ctx.fillText('Xadrez Rei Tirano',112,74);
+  ctx.fillStyle='#8fa0b3';ctx.font='600 24px Figtree,system-ui,sans-serif';ctx.textAlign='right';
+  const tcTxt=info.tc&&info.tc!=='-'?` · ${info.tc.replace(/(\d+)\+(\d+)/,(_,a,b)=>Math.round(a/60)+'+'+b)}`:'';
+  ctx.fillText(`${dataHora(info.t0)}${tcTxt}`,W-56,74);ctx.textAlign='left';
+  // faixa dos jogadores e placar da partida
+  rrect(ctx,56,126,W-112,162,18);ctx.fillStyle='#182230';ctx.fill();ctx.strokeStyle='#2c3a4c';ctx.lineWidth=2;ctx.stroke();
+  const [imgW,imgB]=await Promise.all([carregarBandeiraImg(paisDe(info.w)),carregarBandeiraImg(paisDe(info.b))]);
+  const resTxt=info.res==='1/2-1/2'?'½ – ½':info.res==='*'?'*':info.res.replace('-',' – ');
+  // resultado central
+  rrect(ctx,W/2-104,158,208,96,16);
+  ctx.fillStyle=info.wWin?'#f1ece2':info.bWin?'#12171e':'#233041';ctx.fill();
+  ctx.strokeStyle='#e0b04a';ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle=info.wWin?'#18212c':'#f4f7fb';ctx.font='800 48px Figtree,system-ui,sans-serif';ctx.textAlign='center';
+  ctx.fillText(resTxt,W/2,208);
+  // jogador brancas (esquerda)
+  const drawSide=(x,align,nome,img,cor,win,acc)=>{
+    ctx.textAlign=align;
+    const dir=align==='left'?1:-1;
+    // bolinha da cor
+    ctx.beginPath();ctx.arc(x+dir*14,176,11,0,Math.PI*2);ctx.fillStyle=cor==='w'?'#f7f3ea':'#1d1712';ctx.fill();
+    ctx.strokeStyle='#a8b7c7';ctx.lineWidth=2;ctx.stroke();
+    let nx=x+dir*36;
+    if(img){const fw=38,fh=25;ctx.drawImage(img,align==='left'?nx:nx-fw,163,fw,fh);nx+=dir*(fw+10);}
+    ctx.fillStyle=win?'#6cc785':'#eef3f8';ctx.font='700 32px Figtree,system-ui,sans-serif';
+    ctx.fillText(truncTxt(ctx,nome,290),nx,178);
+    ctx.fillStyle='#95a5b8';ctx.font='600 23px Figtree,system-ui,sans-serif';
+    const sub=acc!==null?`Precisão ${fmtPct(acc)}%`:(cor==='w'?'Brancas':'Pretas');
+    ctx.fillText(sub,x,232);
+  };
+  drawSide(88,'left',info.w,imgW,'w',info.wWin,info.accW);
+  drawSide(W-88,'right',info.b,imgB,'b',info.bWin,info.accB);
+  // texto de terminação + placar da dupla
+  ctx.textAlign='center';
+  ctx.fillStyle='#e0b04a';ctx.font='700 28px Figtree,system-ui,sans-serif';
+  ctx.fillText(truncTxt(ctx,info.term||resTxt,W-120),W/2,334);
+  ctx.fillStyle='#95a5b8';ctx.font='600 23px Figtree,system-ui,sans-serif';
+  const meta=[info.lances,info.sub,info.pl?`Placar: ${info.pl.n1} ${info.pl.v1} × ${info.pl.v2} ${info.pl.n2}${info.pl.e?` (${info.pl.e}E)`:''}`:''].filter(Boolean).join('  ·  ');
+  ctx.fillText(truncTxt(ctx,meta,W-120),W/2,374);
+  // tabuleiro da posição final
+  const tm=TEMAS.find(x=>x[0]===TEMA)||TEMAS[0],cLt=tm[2],cDk=tm[3];
+  const bs=800,bx=(W-bs)/2,by=422,sqSz=bs/8;
+  rrect(ctx,bx-10,by-10,bs+20,bs+20,16);ctx.fillStyle='#1d2836';ctx.fill();ctx.strokeStyle='#34455a';ctx.lineWidth=2;ctx.stroke();
+  ctx.save();rrect(ctx,bx,by,bs,bs,10);ctx.clip();
+  const O=info.orient||'w';
+  for(let d=0;d<64;d++){
+    const sq=O==='w'?d:63-d,[r,f]=rc(sq),cx=bx+(d&7)*sqSz,cy=by+(d>>3)*sqSz;
+    ctx.fillStyle=((r+f)&1)?cDk:cLt;ctx.fillRect(cx,cy,sqSz,sqSz);
+    if(info.last&&(sq===info.last.from||sq===info.last.to)){ctx.fillStyle='rgba(214,190,90,.42)';ctx.fillRect(cx,cy,sqSz,sqSz);}
+    if(sq===info.chkSq){
+      const gr=ctx.createRadialGradient(cx+sqSz/2,cy+sqSz/2,4,cx+sqSz/2,cy+sqSz/2,sqSz*.58);
+      gr.addColorStop(0,info.mate?'rgba(210,55,40,.92)':'rgba(255,196,0,.9)');gr.addColorStop(1,'rgba(210,55,40,0)');
+      ctx.fillStyle=gr;ctx.fillRect(cx,cy,sqSz,sqSz);
+    }
+    if((d&7)===0){ctx.fillStyle=((r+f)&1)?cLt:cDk;ctx.font='700 18px Figtree,sans-serif';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(String(8-r),cx+5,cy+4);}
+    if((d>>3)===7){ctx.fillStyle=((r+f)&1)?cLt:cDk;ctx.font='700 18px Figtree,sans-serif';ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText(FILES[f],cx+sqSz-5,cy+sqSz-4);}
+    const p=info.board[sq];if(!p)continue;
+    const pc=col(p),pt=typ(p),g=GLYPH[pt]||'';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`700 ${Math.round(sqSz*.8)}px "Pecas Rei Tirano","Noto Sans Symbols 2",serif`;
+    if(pc==='w'){ctx.lineWidth=4;ctx.strokeStyle='#1e1812';ctx.strokeText(g,cx+sqSz/2,cy+sqSz/2+2);ctx.fillStyle='#fbf7ee';ctx.fillText(g,cx+sqSz/2,cy+sqSz/2+2);}
+    else{ctx.lineWidth=2.5;ctx.strokeStyle='rgba(255,250,240,.5)';ctx.strokeText(g,cx+sqSz/2,cy+sqSz/2+2);ctx.fillStyle='#1d1712';ctx.fillText(g,cx+sqSz/2,cy+sqSz/2+2);}
+    if(pt==='l'||pt==='m'||pt==='a'){ // selo discreto para Paladino, Ministro e Papa
+      const corB=pt==='l'?'#e0b04a':pt==='m'?'#4cc4c4':'#b48cf0';
+      ctx.beginPath();ctx.arc(cx+sqSz-16,cy+16,12,0,Math.PI*2);ctx.fillStyle=corB;ctx.fill();
+      ctx.fillStyle='#10161e';ctx.font='800 15px Figtree,sans-serif';ctx.fillText(PT[pt],cx+sqSz-16,cy+17);
+    }
+  }
+  ctx.restore();
+  // rodapé
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='#7e90a4';ctx.font='600 22px Figtree,system-ui,sans-serif';
+  ctx.fillText('Xadrez Rei Tirano · o rei captura as próprias peças',W/2,H-54);
+  return new Promise(res=>cv.toBlob(b=>res(b),'image/png'));
+}
+let cardUrl=null;
+async function abrirCartao(arq){
+  if(!arq&&(!G||!G.moves.length))return;
+  if(cardUrl){URL.revokeObjectURL(cardUrl);cardUrl=null;}
+  const info=dadosCartao(arq);
+  const blob=await gerarCartaoBlob(info);
+  if(!blob){aviso('Não consegui gerar a imagem');return;}
+  cardUrl=URL.createObjectURL(blob);
+  const nomeArq=`xadrez-rei-tirano-${new Date(info.t0).toISOString().slice(0,10)}.png`;
+  const file=typeof File==='function'?new File([blob],nomeArq,{type:'image/png'}):null;
+  const podeShare=!!(file&&navigator.share&&navigator.canShare&&navigator.canShare({files:[file]}));
+  const baixarImg=()=>{const a=document.createElement('a');a.href=cardUrl;a.download=nomeArq;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),400);};
+  const bts=[];
+  if(podeShare)bts.push({label:'Compartilhar imagem',primary:true,fn:()=>navigator.share({title:`${info.w} × ${info.b}`,text:`${info.w} × ${info.b} (${info.res}) — Xadrez Rei Tirano`,files:[file]}).catch(()=>{})});
+  bts.push({label:'Baixar PNG',primary:!podeShare,fn:baixarImg},{label:'Fechar'});
+  modal('Cartão da partida',`<p class="muted">Pronto para mandar no WhatsApp ou salvar como imagem.</p><img class="cardprev" src="${cardUrl}" alt="Resumo da partida ${escH(info.w)} contra ${escH(info.b)}">`,bts,undefined,true);
+}
+
+// ---------- Backup local (exportar/importar placar contra bots, partidas salvas e preferências em .json) ----------
+const BKP_SUFS=['-placar','-arquivo','-amigos','-amigos-pgn','-nomes','-paises','-online','-tabuleiro','-tema-app','-mover','-confxeque','-mute','-vol','-wakelock','-vibra','-premove','-tc-custom','-zoom'];
+function exportarBackup(){
+  const dados={};
+  for(const s of BKP_SUFS){try{const v=localStorage.getItem(STORE+s);if(v!==null)dados[s]=v;}catch(_){}}
+  const txt=JSON.stringify({app:'Xadrez Rei Tirano',versao:18,data:new Date().toISOString(),dados},null,2);
+  const nome=`xadrez-rei-tirano-backup-${new Date().toISOString().slice(0,10)}.json`;
+  try{
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));
+    a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+    aviso('Backup exportado');
+  }catch(e){aviso('Não consegui exportar o backup');}
+}
+function aplicarBackup(dados){
+  for(const s of BKP_SUFS){
+    if(Object.prototype.hasOwnProperty.call(dados,s)&&typeof dados[s]==='string'){
+      try{localStorage.setItem(STORE+s,dados[s]);}catch(_){}
+    }
+  }
+  // recarrega estados em memória e atualiza a tela na hora
+  try{const p=JSON.parse(localStorage.getItem(PLACAR_KEY));if(p&&typeof p==='object')PLACAR=p;}catch(_){}
+  try{const a=JSON.parse(localStorage.getItem(AM_KEY));if(a&&typeof a==='object')AM=a;}catch(_){}
+  try{const a=JSON.parse(localStorage.getItem(AML_KEY));if(a&&typeof a==='object')AM_LOC=a;}catch(_){}
+  try{const n=JSON.parse(localStorage.getItem(NOMES_KEY));if(n&&typeof n==='object')NOMES=n;}catch(_){}
+  try{const p=JSON.parse(localStorage.getItem(PAISES_KEY));if(p&&typeof p==='object')PAISES=p;}catch(_){}
+  try{const o=JSON.parse(localStorage.getItem(ONL_KEY));if(o&&typeof o==='object')ONL=o;}catch(_){}
+  try{const t=localStorage.getItem(STORE+'-tabuleiro');if(TEMAS.some(x=>x[0]===t))TEMA=t;}catch(_){}
+  try{const t=localStorage.getItem(STORE+'-tema-app');if(APP_TEMAS.some(x=>x[0]===t))APP_TEMA=t;}catch(_){}
+  try{const m=localStorage.getItem(STORE+'-mover');if(m==='tap'||m==='drag'||m==='both')MOVE_MODE=m;}catch(_){}
+  try{CONF_XEQUE=localStorage.getItem(STORE+'-confxeque')!=='0';}catch(_){}
+  try{muted=localStorage.getItem(STORE+'-mute')==='1';}catch(_){}
+  try{const v=parseFloat(localStorage.getItem(STORE+'-vol'));if(Number.isFinite(v))setVolume(v);}catch(_){}
+  try{WAKE_ON=localStorage.getItem(STORE+'-wakelock')!=='0';}catch(_){}
+  try{VIBRA=localStorage.getItem(STORE+'-vibra')!=='0';}catch(_){}
+  try{PREMOVE_ON=localStorage.getItem(STORE+'-premove')!=='0';}catch(_){}
+  try{ZK=Math.max(0,parseInt(localStorage.getItem(ZOOM_KEY),10)||0);}catch(_){}
+  $('dbUrl').value=ONL.db||'';$('moveMode').value=MOVE_MODE;$('confXeque').checked=CONF_XEQUE;
+  $('wakeOpt').checked=WAKE_ON;$('vibraOpt').checked=VIBRA;$('premoveOpt').checked=PREMOVE_ON;
+  if(muted)pararKeepalive();
+  aplicarTemaApp();aplicarTema();aplicarZoom(false);renderArquivo();render();
+  aviso('Backup restaurado');
+}
+function importarBackup(txt){
+  let obj;try{obj=JSON.parse(txt);}catch(e){modal('Backup inválido','<p>O arquivo escolhido não é um JSON válido.</p>',[{label:'OK',primary:true}]);return;}
+  const dados=obj&&typeof obj.dados==='object'&&obj.dados?obj.dados:null;
+  if(!dados||!BKP_SUFS.some(s=>Object.prototype.hasOwnProperty.call(dados,s))){
+    modal('Backup inválido','<p>Este arquivo não parece ser um backup do Xadrez Rei Tirano.</p>',[{label:'OK',primary:true}]);return;
+  }
+  let nArq=0,nBot=0,nAm=0;
+  try{const a=JSON.parse(dados['-arquivo']||'[]');if(Array.isArray(a))nArq=a.length;}catch(_){}
+  try{const p=JSON.parse(dados['-placar']||'{}');for(const k in p)nBot+=(p[k].v||0)+(p[k].e||0)+(p[k].d||0);}catch(_){}
+  try{const a=JSON.parse(dados['-amigos']||'{}');nAm=Object.keys(a).length;}catch(_){}
+  const dataTxt=obj.data?dataHora(new Date(obj.data).getTime()):'desconhecida';
+  modal('Restaurar backup',`<p>Backup de <strong>${escH(dataTxt)}</strong>:</p>
+    <p class="muted">${nArq} ${nArq===1?'partida salva':'partidas salvas'} · ${nBot} ${nBot===1?'jogo':'jogos'} no placar contra bots · ${nAm} ${nAm===1?'dupla':'duplas'} entre amigos · preferências do app.</p>
+    <p>Os dados salvos neste aparelho serão substituídos pelos do backup.</p>`,
+    [{label:'Cancelar'},{label:'Restaurar',primary:true,fn:()=>aplicarBackup(dados)}]);
+}
+$('bBkpExp').onclick=exportarBackup;
+$('bBkpImp').onclick=()=>$('bkpFile').click();
+$('bkpFile').onchange=ev=>{
+  const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;
+  if(f.size>15e6){aviso('Arquivo grande demais');return;}
+  const rd=new FileReader();rd.onload=()=>importarBackup(String(rd.result||''));rd.onerror=()=>aviso('Não consegui ler o arquivo');rd.readAsText(f);
+};
 
 // ---------- Zoom do tabuleiro: no tablet (ou onde sobrar tela), aumenta o tabuleiro e, junto, as barras e os controles ----------
 // Passos de 10% sobre o tamanho normal, até o tabuleiro ocupar a largura (ou a altura) da tela.
@@ -3889,19 +4263,38 @@ $('bNew').onclick=()=>{
     <label for="tc" class="flbl">Relógio</label>
     <select id="tc">
       <option value="0,0">Sem relógio</option>
+      <option value="1,0">1 min</option>
+      <option value="1,1">1 min + 1 s</option>
+      <option value="3,0">3 min</option>
       <option value="3,2">3 min + 2 s</option>
       <option value="5,0">5 min</option>
+      <option value="5,3">5 min + 3 s</option>
       <option value="10,0">10 min</option>
+      <option value="10,5">10 min + 5 s</option>
       <option value="15,10">15 min + 10 s</option>
       <option value="30,0">30 min</option>
-    </select>`,
+      <option value="custom">Personalizado…</option>
+    </select>
+    <div id="tcCustom" class="tccustom" hidden>
+      <div><label for="tcMin" class="flbl" style="margin-top:0">Minutos (1–180)</label><input id="tcMin" type="number" min="1" max="180" step="1" inputmode="numeric"></div>
+      <div><label for="tcInc" class="flbl" style="margin-top:0">Incremento (0–60 s)</label><input id="tcInc" type="number" min="0" max="60" step="1" inputmode="numeric"></div>
+    </div>`,
     [{label:'Cancelar'},{label:'Começar',primary:true,valida:()=>{const o=$('opp').value; // sem nome e nacionalidade não começa
+      if($('tc').value==='custom'){
+        const mi=Math.floor(+$('tcMin').value),ic=Math.floor(+$('tcInc').value);
+        const okM=Number.isFinite(mi)&&mi>=1&&mi<=180,okI=Number.isFinite(ic)&&ic>=0&&ic<=60;
+        $('tcMin').classList.toggle('erro',!okM);$('tcInc').classList.toggle('erro',!okI);
+        if(!okM){$('tcMin').focus();aviso('Minutos devem ficar entre 1 e 180');return false;}
+        if(!okI){$('tcInc').focus();aviso('Incremento deve ficar entre 0 e 60 s');return false;}
+      }
       if(o==='online')return completo([[$('nOn'),$('pOn')]]);
       if(o==='bot')return completo([[$('nEu'),$('pEu')]]);
       if(!completo([[$('nW'),$('pW')],[$('nB'),$('pB')]]))return false;
       if(chaveNome($('nW').value)!==chaveNome($('nB').value))return true;
       $('nB').classList.add('erro');$('nB').focus();aviso('Os dois jogadores precisam de nomes diferentes');return false;},
-      fn:()=>{const[a,b]=$('tc').value.split(',').map(Number);
+      fn:()=>{let a=0,b=0;
+      if($('tc').value==='custom'){a=Math.floor(+$('tcMin').value);b=Math.floor(+$('tcInc').value);try{localStorage.setItem(STORE+'-tc-custom',a+','+b);}catch(_){}}
+      else{[a,b]=$('tc').value.split(',').map(Number);}
       if($('opp').value==='online'){const n=$('nOn').value.trim(),p=$('pOn').dataset.v;NOMES.eu=n;NOMES.euP=p;salvarNomes();setPais(n,p);criarSala(n,$('oCor').value,[a,b],p,contaDerrota);return;}
       if(contaDerrota)registrarPlacar(G.bot.color);
       arquivarAbandono(); // a partida deixada no meio também fica salva
@@ -3923,7 +4316,11 @@ $('bNew').onclick=()=>{
   else{$('lvl').value='3';}
   const sync=()=>{const o=$('opp').value;$('botOpts').hidden=o!=='bot';$('friendOpts').hidden=o!=='friend';$('onlineOpts').hidden=o!=='online';};$('opp').onchange=sync;sync();
   const cb=G.clock.base/60000,ci=G.clock.inc/1000,v=cb+','+ci,sel=$('tc');
+  let defM=7,defI=3;try{const sv=(localStorage.getItem(STORE+'-tc-custom')||'').split(',').map(Number);if(sv[0]>=1&&sv[0]<=180)defM=sv[0];if(sv[1]>=0&&sv[1]<=60)defI=sv[1];}catch(_){}
   if([...sel.options].some(o=>o.value===v))sel.value=v;
+  else if(G.clock.base>0){sel.value='custom';defM=Math.max(1,Math.round(cb));defI=Math.max(0,Math.round(ci));}
+  $('tcMin').value=String(defM);$('tcInc').value=String(defI);
+  const syncTc=()=>{$('tcCustom').hidden=sel.value!=='custom';};sel.onchange=syncTc;syncTc();
 };
 
 // ---------- Persistência (só neste navegador) ----------
