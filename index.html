@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- index.html · Xadrez Rei Tirano · versão 18 -->
+<!-- index.html · Xadrez Rei Tirano · versão 19 -->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -761,10 +761,8 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none;height:100
 .temas button.on{border-color:var(--gold);background:var(--gold-soft);box-shadow:inset 0 0 0 1px var(--gold)}
 .temas .tm{flex:none;display:grid;grid-template-columns:repeat(2,11px);grid-template-rows:repeat(2,11px);border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px rgba(120,120,120,.45)}
 .paises button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* v18: tema do app, volume, pré-lance, relógio personalizado, cartão PNG e backup local */
+/* v18: tema do app, volume, relógio personalizado, cartão PNG e backup local */
 .status-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
-.sq.pm{background-image:linear-gradient(rgba(45,155,215,.44),rgba(45,155,215,.44))}
-.sq.pmdot::after{content:"";position:absolute;width:24%;height:24%;border-radius:50%;background:rgba(45,155,215,.55);pointer-events:none;z-index:2}
 .apptemas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .apptemas button{padding:7px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 .82rem/1.15 Figtree,system-ui,sans-serif;cursor:pointer;text-align:center}
 .apptemas button.on{border-color:var(--gold);background:var(--gold-soft);box-shadow:inset 0 0 0 1px var(--gold)}
@@ -876,7 +874,6 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none;height:100
       <option value="tap">Só tocar: a peça e depois a casa</option>
       <option value="drag">Só arrastar</option>
     </select></div>
-    <label class="opt"><input type="checkbox" id="premoveOpt"> Permitir pré-lance (contra o bot e online)</label>
     <label class="opt"><input type="checkbox" id="confXeque"> Pedir confirmação quando o rei em xeque for comer peça própria</label>
     <label class="opt" id="wakeOptRow"><input type="checkbox" id="wakeOpt"> Manter a tela acesa durante a partida</label>
     <label class="opt" id="vibraOptRow"><input type="checkbox" id="vibraOpt"> Vibrar no celular ao receber lance ou aviso online</label>
@@ -889,7 +886,7 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none;height:100
     </select></div>
     <label class="optlbl" style="margin-top:12px">Backup deste aparelho</label>
     <div class="bkpbtns"><button type="button" class="btn mini" id="bBkpExp">Exportar backup (.json)</button><button type="button" class="btn mini" id="bBkpImp">Importar backup</button><input type="file" id="bkpFile" accept=".json,application/json" hidden></div>
-    <div class="ver">Versão 18</div>
+    <div class="ver">Versão 19</div>
     <div class="ver" id="verMarcas"></div>
   </div>
 
@@ -1952,68 +1949,125 @@ function sfxRaw(kind,atraso=.03){
 // ---------- Estado da partida ----------
 let G=null,selected=-1,targets=[],legalNow=[],modalOpen=false,view=null,ANIM=null,ILG=null,INTRO=null;
 const ANIM_MS=1600;const cellHTML=[],cellBadge=[];
-// ---------- Tela acesa (Wake Lock), avisos online (título/vibração) e pré-lance ----------
+// ---------- Tela acesa (Wake Lock), avisos online (título/vibração) ----------
 const TITULO_BASE='Xadrez Rei Tirano';
-let WAKE_ON=true,wakeLock=null,VIBRA=true,PREMOVE_ON=true,PREMOVE=null,pmSel=-1,pmTargets=[];
+let WAKE_ON=true,wakeLock=null,wakePedindo=false,VIBRA=true;
 try{WAKE_ON=localStorage.getItem(STORE+'-wakelock')!=='0';}catch(e){}
 try{VIBRA=localStorage.getItem(STORE+'-vibra')!=='0';}catch(e){}
-try{PREMOVE_ON=localStorage.getItem(STORE+'-premove')!=='0';}catch(e){}
 function vibrar(p){if(!VIBRA)return;try{if(navigator.vibrate)navigator.vibrate(p);}catch(_){}}
 function atualizarTitulo(){
   const minhaVez=!!(G&&G.online&&!G.result&&!G.online.waiting&&cur().turn===G.online.me);
   document.title=minhaVez?`● Sua vez — ${TITULO_BASE}`:TITULO_BASE;
 }
-function precisaTelaAcesa(){return WAKE_ON&&!document.hidden&&!!G&&!G.result&&!G.fromArchive;}
+// só com partida de verdade em andamento: o tabuleiro inicial, antes de qualquer lance ou de Nova partida, não segura a tela
+function precisaTelaAcesa(){return WAKE_ON&&!document.hidden&&!!G&&!G.result&&!G.fromArchive&&!!(G.moves.length||G.names||G.bot||G.online);}
 function atualizarWakeLock(){
   if(!('wakeLock' in navigator&&navigator.wakeLock&&navigator.wakeLock.request))return;
   if(precisaTelaAcesa()){
-    if(!wakeLock)navigator.wakeLock.request('screen').then(wl=>{
+    if(wakeLock||wakePedindo)return; // um pedido por vez: dois juntos deixariam um preso, sem ninguém para soltar
+    wakePedindo=true;
+    navigator.wakeLock.request('screen').then(wl=>{
+      wakePedindo=false;
       if(!precisaTelaAcesa()){wl.release().catch(()=>{});return;}
       wakeLock=wl;wl.addEventListener('release',()=>{if(wakeLock===wl)wakeLock=null;});
-    }).catch(()=>{});
+    }).catch(()=>{wakePedindo=false;});
   }else if(wakeLock){const wl=wakeLock;wakeLock=null;wl.release().catch(()=>{});}
 }
-function limparPremove(){PREMOVE=null;pmSel=-1;pmTargets=[];}
-function premoveCor(){
-  if(!PREMOVE_ON||!G||modalOpen||REV||view!==null||G.result)return null;
-  if(G.online&&!G.online.waiting&&cur().turn!==G.online.me)return G.online.me;
-  if(G.bot&&cur().turn===G.bot.color)return other(G.bot.color);
-  return null;
-}
-function premoveAlvos(b,from){ // casas possíveis em pré-lance (validado contra legalNow na hora de jogar)
-  const p=b[from];if(!p)return [];
-  const t=typ(p),c=col(p),[r0,f0]=rc(from),out=new Set();
-  const add=(r,f)=>{if(inB(r,f)){const sq=idx(r,f);if(sq!==from)out.add(sq);}};
-  const ray=(dr,df)=>{for(let r=r0+dr,f=f0+df;inB(r,f);r+=dr,f+=df)out.add(idx(r,f));};
-  if(t==='p'){
-    const dir=c==='w'?-1:1;
-    add(r0+dir,f0);if(r0===(c==='w'?6:1))add(r0+2*dir,f0);
-    add(r0+dir,f0-1);add(r0+dir,f0+1);
-  }else if(t==='n'||t==='l'){
-    for(const[dr,df]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(r0+dr,f0+df);
-    if(t==='l')for(const[dr,df]of[[-1,0],[1,0],[0,-1],[0,1]])ray(dr,df);
-  }else if(t==='b'||t==='a'){
-    for(const[dr,df]of[[-1,-1],[-1,1],[1,-1],[1,1]])ray(dr,df);
-    if(t==='a')for(const[dr,df]of[[-1,0],[1,0],[0,-1],[0,1]])add(r0+dr,f0+df);
-  }else if(t==='r'||t==='m'){
-    for(const[dr,df]of[[-1,0],[1,0],[0,-1],[0,1]])ray(dr,df);
-    if(t==='m')for(const[dr,df]of[[-1,-1],[-1,1],[1,-1],[1,1]])add(r0+dr,f0+df);
-  }else if(t==='q'){
-    for(const[dr,df]of[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]])ray(dr,df);
-  }else if(t==='k'){
-    for(const[dr,df]of[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]])add(r0+dr,f0+df);
-    if(from===60){out.add(62);out.add(58);}else if(from===4){out.add(6);out.add(2);}
+// ======================================================================================================
+// PRÉ-LANCE (marcar o lance na vez do adversário): DESATIVADO por enquanto
+// Tudo dele está neste bloco: estado, casas possíveis, toque, arrasto, cores, opção nas configurações e a jogada.
+// O resto do app só chama PM.alguma_coisa(), e com a chave desligada nenhuma dessas chamadas faz nada.
+// Para voltar a usar: trocar PRELANCE_ATIVO para true. A preferência de cada aparelho (STORE+'-premove') continua guardada.
+// ======================================================================================================
+const PRELANCE_ATIVO=false;
+const PM={
+  on:true,       // a opção das configurações
+  marcado:null,  // {from,to}: o pré-lance que espera a vez
+  sel:-1,alvos:[], // peça escolhida e as casas aonde ela pode ir
+  limpar(){PM.marcado=null;PM.largar();},
+  largar(){PM.sel=-1;PM.alvos=[];},
+  cor(){ // a cor que pode marcar pré-lance agora (só na vez do adversário), ou null
+    if(!PRELANCE_ATIVO||!PM.on||!G||modalOpen||REV||view!==null||G.result)return null;
+    if(G.online&&!G.online.waiting&&cur().turn!==G.online.me)return G.online.me;
+    if(G.bot&&cur().turn===G.bot.color)return other(G.bot.color);
+    return null;
+  },
+  casas(b,from){ // casas possíveis em pré-lance (validado contra legalNow na hora de jogar)
+    const p=b[from];if(!p)return [];
+    const t=typ(p),c=col(p),[r0,f0]=rc(from),out=new Set();
+    const add=(r,f)=>{if(inB(r,f)){const sq=idx(r,f);if(sq!==from)out.add(sq);}};
+    const ray=(dr,df)=>{for(let r=r0+dr,f=f0+df;inB(r,f);r+=dr,f+=df)out.add(idx(r,f));};
+    if(t==='p'){
+      const dir=c==='w'?-1:1;
+      add(r0+dir,f0);if(r0===(c==='w'?6:1))add(r0+2*dir,f0);
+      add(r0+dir,f0-1);add(r0+dir,f0+1);
+    }else if(t==='n'||t==='l'){
+      for(const[dr,df]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(r0+dr,f0+df);
+      if(t==='l')for(const[dr,df]of[[-1,0],[1,0],[0,-1],[0,1]])ray(dr,df);
+    }else if(t==='b'||t==='a'){
+      for(const[dr,df]of[[-1,-1],[-1,1],[1,-1],[1,1]])ray(dr,df);
+      if(t==='a')for(const[dr,df]of[[-1,0],[1,0],[0,-1],[0,1]])add(r0+dr,f0+df);
+    }else if(t==='r'||t==='m'){
+      for(const[dr,df]of[[-1,0],[1,0],[0,-1],[0,1]])ray(dr,df);
+      if(t==='m')for(const[dr,df]of[[-1,-1],[-1,1],[1,-1],[1,1]])add(r0+dr,f0+df);
+    }else if(t==='q'){
+      for(const[dr,df]of[[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]])ray(dr,df);
+    }else if(t==='k'){
+      for(const[dr,df]of[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]])add(r0+dr,f0+df);
+      if(from===60){out.add(62);out.add(58);}else if(from===4){out.add(6);out.add(2);}
+    }
+    return [...out];
+  },
+  pegar(from){PM.marcado=null;PM.sel=from;PM.alvos=PM.casas(cur().b,from);render();}, // escolher outra peça desfaz o que estava marcado
+  marcar(from,to){PM.marcado={from,to};PM.largar();render();},
+  cancelar(){if(!PM.marcado&&PM.sel<0)return false;PM.limpar();render();return true;},
+  tocar(sq){ // toque no tabuleiro; true: era pré-lance e já foi tratado
+    const c=PM.cor();if(!c)return false;
+    const p=cur().b[sq];
+    if(PM.sel>=0&&PM.alvos.includes(sq))PM.marcar(PM.sel,sq);
+    else if(p&&col(p)===c&&sq!==PM.sel)PM.pegar(sq);
+    else{PM.limpar();render();}
+    return true;
+  },
+  podeArrastar(p){const c=PM.cor();return !!c&&!!p&&col(p)===c;},
+  sobre(from,sq){return PM.cor()?PM.alvos.includes(sq):legalNow.some(m=>m.from===from&&m.to===sq);},
+  soltar(d,to){
+    if(PM.cor()){if(PM.sel===d.from&&PM.alvos.includes(to))PM.marcar(d.from,to);else{PM.limpar();render();}return;}
+    PM.limpar(); // o adversário jogou durante o arrasto: já é a vez daqui, então vale como lance
+    if(cur().b[d.from]===d.p)PM.jogar({from:d.from,to},G.states.length-1);else render();
+  },
+  depoisDoLance(){ // chegou a vez de quem marcou: joga; true: há pré-lance a caminho
+    if(!PM.marcado||G.result)return false;
+    if(!((G.online&&!G.online.waiting&&cur().turn===G.online.me)||(G.bot&&cur().turn!==G.bot.color)))return false;
+    const pm=PM.marcado,esp=G.states.length-1;PM.limpar();setTimeout(()=>PM.jogar(pm,esp),45);return true;
+  },
+  jogar(pm,esperado){
+    if(!G||G.result||modalOpen||REV||view!==null||G.states.length-1!==esperado||botTurn()||remoteTurn())return render();
+    const ms=legalNow.filter(x=>x.from===pm.from&&x.to===pm.to);
+    if(!ms.length)return render();
+    if(ms[0].self)return confirmSelf(ms[0]); // o rei comendo a própria peça sempre pergunta: pode ter sido só um toque para trocar de peça
+    if(ms[0].promo)return askPromo(ms);
+    doMove(ms[0]);
+  },
+  classe(sq){ // cores no tabuleiro
+    if(view!==null)return '';
+    return (PM.marcado&&(sq===PM.marcado.from||sq===PM.marcado.to)?' pm':'')+(sq===PM.sel?' sel':PM.alvos.includes(sq)?' pmdot':'');
+  },
+  status(){return PM.marcado?' · <span style="color:#4db8eb">pré-lance marcado</span>':'';},
+  carregar(){try{PM.on=localStorage.getItem(STORE+'-premove')!=='0';}catch(_){}const o=$('premoveOpt');if(o)o.checked=PM.on;},
+  ligar(){ // estilo, opção nas configurações e botão direito para desistir
+    if(!PRELANCE_ATIVO)return;
+    document.head.insertAdjacentHTML('beforeend',`<style>
+.sq.pm{background-image:linear-gradient(rgba(45,155,215,.44),rgba(45,155,215,.44))}
+.sq.pmdot::after{content:"";position:absolute;width:24%;height:24%;border-radius:50%;background:rgba(45,155,215,.55);pointer-events:none;z-index:2}
+</style>`);
+    $('moveMode').closest('.opt').insertAdjacentHTML('afterend','<label class="opt"><input type="checkbox" id="premoveOpt"> Permitir pré-lance (contra o bot e online)</label>');
+    PM.carregar();
+    $('premoveOpt').onchange=e=>{PM.on=e.target.checked;try{localStorage.setItem(STORE+'-premove',PM.on?'1':'0');}catch(_){}if(!PM.on){PM.limpar();render();}};
+    board.addEventListener('contextmenu',e=>{if(PM.cancelar())e.preventDefault();});
   }
-  return [...out];
-}
-function executarPremove(pm,esperado){
-  if(!pm||!G||G.result||modalOpen||REV||view!==null||G.states.length-1!==esperado)return;
-  if(botTurn()||remoteTurn())return;
-  const ms=legalNow.filter(x=>x.from===pm.from&&x.to===pm.to);
-  if(!ms.length){render();return;}
-  if(ms[0].promo){askPromo(ms);return;}
-  doMove(ms[0]);
-}
+};
+// ==================================== fim do pré-lance =================================================
 // revisão de partida sem bot e sem online (amigo no mesmo aparelho ou partida salva): tudo na posição normal, sem girar nada
 const revNormal=()=>REV&&!!G&&!G.bot&&!G.online;
 let REVORI=null; // orientação do tabuleiro nessa revisão: começa com as brancas embaixo; o botão Girar muda só ela
@@ -2028,7 +2082,7 @@ const refresh=()=>{legalNow=allLegal(cur());};
 const countKey=k=>G.keys.filter(x=>x===k).length;
 
 function newGame(baseMin=0,incSec=0,bot=null,names=null,manterSala=false){
-  REV=false;ILG=null;INTRO=null;cancelarDrag();limparPremove();if(!manterSala)fecharSala();
+  REV=false;ILG=null;INTRO=null;cancelarDrag();PM.limpar();if(!manterSala)fecharSala();
   if(G)cancelBot();
   EVCACHE.clear();CLSCACHE.clear();SECCACHE.clear();evShown=null;
   const prev=G,s0=initState(),lg=allLegal(s0);
@@ -2039,7 +2093,7 @@ function newGame(baseMin=0,incSec=0,bot=null,names=null,manterSala=false){
   selected=-1;targets=[];view=null;legalNow=lg;save();render();setTimeout(maybeBot,300);
 }
 function stopClock(){const c=G.clock;if(c.base&&c.running){const t=cur().turn;c[t]=Math.max(0,c[t]-(Date.now()-c.last));c.running=false;}}
-function end(w,text,snd='end',dk=''){cancelBot();cancelarDrag();limparPremove();stopClock();G.result={winner:w,text,kind:snd,dk,t0:Date.now()};registrarPlacar(w);arquivar();registrarAmigos();atualizarWakeLock();if(G.moves.length&&!endQuiet)setTimeout(()=>sfx(snd),180);}
+function end(w,text,snd='end',dk=''){cancelBot();cancelarDrag();PM.limpar();stopClock();G.result={winner:w,text,kind:snd,dk,t0:Date.now()};registrarPlacar(w);arquivar();registrarAmigos();atualizarWakeLock();if(G.moves.length&&!endQuiet)setTimeout(()=>sfx(snd),180);}
 let endQuiet=false;
 
 function evaluate(){
@@ -2101,7 +2155,7 @@ function doMove(m,opt={}){
   ANIM={ply:G.states.length-1,t0:Date.now(),from:m.from,to:m.to,cap:!!captured,promo:m.promo||'',disc:(rec.dbl?rec.ck:rec.disc).map(x=>[x,kingSq(n.b,n.turn)]),dbl:rec.dbl,conv:!!m.conv,dem:m.dem||'',ep:!!m.ep,drag:!!opt.drag,
     rook:m.castle?{K:[63,61],Q:[56,59],k:[7,5],q:[0,3]}[m.castle]:null};
   selected=-1;targets=[];view=null;
-  if(pmSel>=0){pmSel=-1;pmTargets=[];}
+  PM.largar();
   evaluate();
   if(modo()==='auto'&&!G.result)G.orient=cur().turn;
   save();render();
@@ -2111,15 +2165,12 @@ function doMove(m,opt={}){
     if(!G.result&&chk)setTimeout(()=>sfx('check'),110);
     if(opt.remote)vibrar(chk?[35,45,35]:25); }
   if(G.claim){const cl=G.claim;G.claim=null;save();if(!G.result&&cl.by===s.turn)resolveClaim(cl.by,cl.kind,true);else render();}
-  if(PREMOVE&&!G.result){
-    const minhaVez=(G.online&&!G.online.waiting&&cur().turn===G.online.me)||(G.bot&&cur().turn!==G.bot.color);
-    if(minhaVez){const pm=PREMOVE,esp=G.states.length-1;limparPremove();setTimeout(()=>executarPremove(pm,esp),45);return;}
-  }
+  if(PM.depoisDoLance())return;
   setTimeout(maybeBot,30);
 }
 function undo(){
   if(!G.moves.length||G.fromArchive||G.online)return;
-  cancelBot();limparPremove();
+  cancelBot();PM.limpar();
   const pop=()=>{G.states.pop();G.keys.pop();G.moves.pop();};
   pop();
   // contra o bot, volta também o lance dele, devolvendo a vez para você
@@ -2264,7 +2315,7 @@ function renderArquivo(){
 function abrirArquivada(id){
   const e=lerArquivo().find(x=>x.id===id);if(!e)return;
   const go=()=>{
-    cancelBot();cancelarDrag();limparPremove();fecharSala();ILG=null;INTRO=null;REV=false;EVCACHE.clear();CLSCACHE.clear();SECCACHE.clear();evShown=null;
+    cancelBot();cancelarDrag();PM.limpar();fecharSala();ILG=null;INTRO=null;REV=false;EVCACHE.clear();CLSCACHE.clear();SECCACHE.clear();evShown=null;
     let s=(e.fen&&lerFEN(e.fen))||initState();const states=[s],keys=[posKey(s,allLegal(s))],moves=[];
     for(const[from,to,promo]of e.mv){const L=allLegal(s),m=acharLance(s,L,from,to,promo);if(!m)break;
       const r=mkRecord(s,m,L);moves.push(r.rec);s=r.n;states.push(s);keys.push(posKey(s,allLegal(s)));}
@@ -2571,13 +2622,14 @@ const ALFA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem I, O, 0 e 1, que se confun
 const novoCodigo=()=>Array.from({length:5},()=>ALFA[Math.random()*ALFA.length|0]).join('');
 const normDb=u=>{u=String(u||'').trim();if(!u)return '';if(!/^https?:\/\//.test(u))u='https://'+u;return u.replace(/\/+$/,'');};
 const dbBase=()=>normDb(G&&G.online&&G.online.db||ONL.db);
-async function fb(method,path,val){
-  const r=await fetch(`${dbBase()}/${path}.json`,{method,body:val===undefined?undefined:JSON.stringify(val)});
+async function fb(method,path,val,base=dbBase()){
+  const r=await fetch(`${base}/${path}.json`,{method,body:val===undefined?undefined:JSON.stringify(val)});
   if(!r.ok)throw new Error('HTTP '+r.status);return r.json();
 }
-let ES=null,SALA=null,onlEstado='',onlSyncOk=false,onlRetryT=0,pendentes=[],enviando=false,ofertaVista=null,revancheVista=null;
+let ES=null,SALA=null,onlEstado='',onlSyncOk=false,onlRetryT=0,pendentes=[],ofertaVista=null,revancheVista=null;
+const enviando=new Set(); // bancos com envio em andamento
 const remoteTurn=()=>!!(G&&G.online&&!G.result&&(G.online.waiting||cur().turn!==G.online.me));
-function fecharSala(){clearTimeout(onlRetryT);onlRetryT=0;if(ES){ES.close();ES=null;}SALA=null;pendentes=[];onlSyncOk=false;}
+function fecharSala(){clearTimeout(onlRetryT);onlRetryT=0;if(ES){ES.close();ES=null;}SALA=null;onlSyncOk=false;} // o que falta enviar (um lance, a resignação) continua na fila
 function setAt(obj,path,data){ // aplica um evento do Firebase (put) num espelho local da sala
   const parts=path.split('/').filter(Boolean);
   if(!parts.length)return data;
@@ -2655,14 +2707,16 @@ function syncSala(){
     else if(rv.nao&&on.pedi===rv.rodada){on.pedi=0;aviso(`${nomeDe(other(on.me))} não quer a revanche agora`);}}
   save();render();
 }
-async function enviar(){ // fila de envios: tenta de novo até conseguir
-  if(enviando||!pendentes.length)return;enviando=true;
-  while(pendentes.length){const[p,v,mt]=pendentes[0];
-    try{await fb(mt||'PUT',p,v);pendentes.shift();}
-    catch(e){onlEstado='reconectando';renderOnline();await new Promise(r=>setTimeout(r,2000));}}
-  enviando=false;
+// Fila de envios: tenta de novo até conseguir, mesmo que o jogador já tenha saído da sala. Uma fila por banco,
+// em ordem: um banco fora do ar (ou um endereço antigo) não segura os lances de uma sala em outro.
+async function enviar(base=dbBase()){
+  if(enviando.has(base))return;enviando.add(base);
+  for(let it;(it=pendentes.find(x=>x.base===base));){
+    try{await fb(it.method||'PUT',it.path,it.val,base);pendentes.splice(pendentes.indexOf(it),1);}
+    catch(e){if(G&&G.online&&dbBase()===base){onlEstado='reconectando';renderOnline();}await new Promise(r=>setTimeout(r,2000));}}
+  enviando.delete(base);
 }
-function mandar(path,val,method){pendentes.push([path,val,method]);enviar();}
+function mandar(path,val,method){const base=dbBase();pendentes.push({base,path,val,method});enviar(base);}
 function enviarLance(m){
   const on=G.online,k=G.moves.length-1;
   mandar(`salas/${on.code}/lances/${k}`,{f:m.from,t:m.to,p:m.promo||'',wt:G.clock.w,bt:G.clock.b,rd:on.rodada||1,ts:{'.sv':'timestamp'}});
@@ -2689,7 +2743,7 @@ async function criarSala(nome,cor,tc,pais,contaDerrota=false){
   ONL.db=normDb(ONL.db);salvarOnl();
   if(!ONL.db){aviso('Configure o endereço do Firebase nas opções');return;}
   const code=novoCodigo(),me=cor==='r'?(Math.random()<.5?'w':'b'):cor,eu={nome:nome||'Eu',id:ONL.pid,...(pais?{pais}:{})};
-  const sala={criada:{'.sv':'timestamp'},versao:'18',rodada:1,tc:{base:tc[0],inc:tc[1]},brancas:me==='w'?eu:null,pretas:me==='b'?eu:null};
+  const sala={criada:{'.sv':'timestamp'},versao:'19',rodada:1,tc:{base:tc[0],inc:tc[1]},brancas:me==='w'?eu:null,pretas:me==='b'?eu:null};
   try{await fb('PUT',`salas/${code}`,sala);}
   catch(e){modal('Não deu para criar a sala',`<p>O Firebase não respondeu (${escH(e.message)}). Confira o endereço do banco e as regras. No link do artefato do claude.ai o jogo online não funciona: use o app do GitHub.</p>`,[{label:'OK',primary:true}]);return;}
   if(contaDerrota&&G&&G.bot)registrarPlacar(G.bot.color);
@@ -3389,16 +3443,7 @@ function jogar(m,opt){if(m.ilg)return tentarIlegal(m,opt);doMove(m,opt);}
 function onSquare(sq){
   if(modalOpen||REV)return;
   if(view!==null)return goTo(G.states.length-1); // tocar no tabuleiro durante o histórico volta para a posição atual
-  const pmc=premoveCor();
-  if(pmc){
-    const s=cur(),p=s.b[sq];
-    if(pmSel>=0){
-      if(pmTargets.includes(sq)){PREMOVE={from:pmSel,to:sq,promo:''};pmSel=-1;pmTargets=[];return render();}
-      if(sq===pmSel){limparPremove();return render();}
-    }
-    if(p&&col(p)===pmc){pmSel=sq;pmTargets=premoveAlvos(s.b,sq);return render();}
-    limparPremove();return render();
-  }
+  if(PM.tocar(sq))return;
   if(G.result||botTurn()||remoteTurn())return;
   const s=cur(),p=s.b[sq];
   if(selected>=0){
@@ -3445,7 +3490,7 @@ function modal(title,body,buttons,who,stack){ // botão com valida(): só fecha 
 }
 function closeModal(){$('modal').hidden=true;modalOpen=false;}
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(modalOpen)closeModal();else if(PREMOVE||pmSel>=0){limparPremove();render();}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(modalOpen)closeModal();else PM.cancelar();}});
 
 
 // efeitos de empate que ocupam o tabuleiro inteiro
@@ -3610,20 +3655,16 @@ board.addEventListener('pointerdown',e=>{
   const el=e.target.closest('.sq');if(!el)return;
   if(modalOpen||REV||view!==null||G.result)return;
   const sq=+el.dataset.sq,s=cur(),p=s.b[sq];
-  if(botTurn()||remoteTurn()){
-    const pmc=premoveCor();if(!pmc||!p||col(p)!==pmc)return;
-    DRAG={from:sq,p,premove:true,x0:e.clientX,y0:e.clientY,active:false,over:-1,pid:e.pointerId,touch:e.pointerType!=='mouse',sz:board.getBoundingClientRect().width/8};
-    return;
-  }
-  if(!p||col(p)!==s.turn)return; // só começa arrasto numa peça de quem joga
-  DRAG={from:sq,p,x0:e.clientX,y0:e.clientY,active:false,over:-1,pid:e.pointerId,touch:e.pointerType!=='mouse',sz:board.getBoundingClientRect().width/8};
+  const premove=botTurn()||remoteTurn();
+  if(premove?!PM.podeArrastar(p):!p||col(p)!==s.turn)return; // só começa arrasto numa peça de quem joga
+  DRAG={from:sq,p,premove,x0:e.clientX,y0:e.clientY,active:false,over:-1,pid:e.pointerId,touch:e.pointerType!=='mouse',sz:board.getBoundingClientRect().width/8};
 });
 board.addEventListener('pointermove',e=>{
   if(!DRAG||e.pointerId!==DRAG.pid)return;
   if(!DRAG.active){
     if(Math.hypot(e.clientX-DRAG.x0,e.clientY-DRAG.y0)<7)return;
     DRAG.active=true;try{board.setPointerCapture(e.pointerId);}catch(_){}
-    if(DRAG.premove){if(pmSel!==DRAG.from){pmSel=DRAG.from;pmTargets=premoveAlvos(cur().b,DRAG.from);render();}}
+    if(DRAG.premove)PM.pegar(DRAG.from);
     else if(selected!==DRAG.from){select(DRAG.from);render();}
     ghost=document.createElement('div');ghost.className='ghost'+(DRAG.touch?' big':'');
     ghost.style.width=ghost.style.height=DRAG.sz+'px';ghost.style.fontSize=(DRAG.sz*.832)+'px';
@@ -3632,7 +3673,7 @@ board.addEventListener('pointermove',e=>{
   }
   moveGhost(e.clientX,e.clientY);
   const sq=sqAt(e.clientX,e.clientY);
-  DRAG.over=(DRAG.premove?pmTargets.includes(sq):targets.some(m=>m.to===sq))?sq:-1;dragCells();
+  DRAG.over=(DRAG.premove?PM.sobre(DRAG.from,sq):targets.some(m=>m.to===sq))?sq:-1;dragCells();
 });
 function endDrag(){if(ghost){ghost.remove();ghost=null;}document.body.classList.remove('grabbing');board.classList.remove('touchdrag');}
 function cancelarDrag(){if(DRAG){DRAG=null;endDrag();dragCells();}}
@@ -3643,18 +3684,13 @@ board.addEventListener('pointerup',e=>{
   suppressClick=true;setTimeout(()=>{suppressClick=false;},0);
   const to=sqAt(e.clientX,e.clientY);
   endDrag();dragCells();
-  if(d.premove){
-    if(premoveCor()&&pmTargets.includes(to)){PREMOVE={from:d.from,to,promo:''};pmSel=-1;pmTargets=[];render();}
-    else{limparPremove();render();}
-    return;
-  }
+  if(d.premove)return PM.soltar(d,to);
   const ms=targets.filter(m=>m.from===d.from&&m.to===to);
   if(!ms.length){render();return;} // soltou fora de uma casa válida: a peça volta e continua selecionada
   if(ms[0].promo&&!ms[0].ilg)return askPromo(ms,{drag:true});
   jogar(ms[0],{drag:true}); // arrastando, comer a própria peça com o rei não pede confirmação
 });
 board.addEventListener('pointercancel',e=>{if(DRAG&&e.pointerId===DRAG.pid){DRAG=null;endDrag();dragCells();}});
-board.addEventListener('contextmenu',e=>{if(PREMOVE||pmSel>=0){e.preventDefault();limparPremove();render();}});
 
 
 function render(){
@@ -3691,13 +3727,12 @@ function render(){
     const sq=O==='w'?d:63-d,el=cells[d],[r,f]=rc(sq);
     let cls='sq '+(((r+f)&1)?'dk':'lt');
     if(last&&(sq===last.from||sq===last.to))cls+=' last';
-    if(view===null&&PREMOVE&&(sq===PREMOVE.from||sq===PREMOVE.to))cls+=' pm';
-    if(sq===selected||(view===null&&sq===pmSel))cls+=' sel';
+    if(sq===selected)cls+=' sel';
+    cls+=PM.classe(sq);
     if(DRAG&&DRAG.active&&sq===DRAG.from)cls+=' dragsrc';
     if(DRAG&&DRAG.active&&sq===DRAG.over)cls+=' dragover';
     if(sq===chk)cls+=fimTipo==='mate'?' check mate':' check';
     const t=tset.get(sq);if(t)cls+=t.self?' self':t.conv?' convt':t.dem?' demt':(s.b[sq]?' cap':' dot');
-    else if(view===null&&pmSel>=0&&pmTargets.includes(sq))cls+=' pmdot';
     if(s.link&&(sq===s.link.to||sq===s.link.papa))cls+=' linked'; // vínculo ativo: se a convertida for capturada agora, o Papa morre junto
     el.className=cls;el.dataset.sq=sq;
     const p=esp&&s.b[sq]&&col(s.b[sq])!==G.online.me?'':s.b[sq];let extra='',style='',promoHere=false,pdx=0,pdy=0;
@@ -3758,8 +3793,8 @@ function render(){
   else if(G.online&&G.online.waiting){st.className='';st.innerHTML=`Esperando o adversário entrar na sala <strong>${G.online.code}</strong>…`;}
   else if(ilg){st.className='ilegal';const quem=G.online&&ilg.by!==G.online.me?`${escH(nomeDe(ilg.by))}: `:'';
     st.innerHTML=`<b>Lance ilegal!</b> ${quem}${ilg.tipo==='crava'?'a peça está cravada no rei':ilg.self?'o rei não pode comer peça própria defendida':'o rei não pode ir para uma casa atacada'}${ilg.pen?` · +0:30 para ${escH(nomeDe(other(ilg.by)))}`:''}`;}
-  else if(G.online&&cur().turn!==G.online.me){st.className='';st.innerHTML=`Vez de ${escH(nomeDe(s.turn))} (${NAME[s.turn]})`+(chk>=0?' · <b>Xeque!</b>':'')+(PREMOVE?' · <span style="color:#4db8eb">pré-lance marcado</span>':'');}
-  else if(botTurn()){st.className='';st.innerHTML=`Bot pensando…`+(chk>=0?' · <b>Xeque!</b>':'')+(PREMOVE?' · <span style="color:#4db8eb">pré-lance marcado</span>':'');}
+  else if(G.online&&cur().turn!==G.online.me){st.className='';st.innerHTML=`Vez de ${escH(nomeDe(s.turn))} (${NAME[s.turn]})`+(chk>=0?' · <b>Xeque!</b>':'')+PM.status();}
+  else if(botTurn()){st.className='';st.innerHTML=`Bot pensando…`+(chk>=0?' · <b>Xeque!</b>':'')+PM.status();}
   else{st.className='';st.innerHTML=`Vez das ${NAME[s.turn]}`+(chk>=0?' · <b>Xeque!</b>':'')+(G.claim?' · <span style="color:var(--gold)">reivindicação declarada, faça o lance</span>':'');}
   const n=G.states.length-1;
   $('nFirst').disabled=$('nPrev').disabled=P===0;
@@ -3859,7 +3894,7 @@ function tick(){
     const t=cur().turn;
     if(liveTime(t)<=0){
       if(G.online&&(!onlSyncOk||onlEstado!=='ok'))return renderClocks();
-      cancelBot();cancelarDrag();
+      cancelBot();cancelarDrag();PM.limpar();
       G.clock[t]=0;G.clock.running=false;
       const w=other(t),b=cur().b;
       const wp=b.filter(p=>p&&col(p)===w&&typ(p)!=='k'),lp=b.filter(p=>p&&col(p)===t&&typ(p)!=='k');
@@ -3902,8 +3937,7 @@ $('bSound').onclick=()=>{muted=!muted;try{localStorage.setItem(STORE+'-mute',mut
 setVolume(VOL);
 $('volRng').oninput=e=>{const v=(+e.target.value||0)/100;setVolume(v);try{localStorage.setItem(STORE+'-vol',String(VOL));}catch(_){}};
 $('volRng').onchange=()=>{if(!muted&&VOL>0)sfx('move');};
-$('premoveOpt').checked=PREMOVE_ON;
-$('premoveOpt').onchange=e=>{PREMOVE_ON=e.target.checked;try{localStorage.setItem(STORE+'-premove',PREMOVE_ON?'1':'0');}catch(_){}if(!PREMOVE_ON){limparPremove();render();}};
+PM.ligar();
 $('wakeOpt').checked=WAKE_ON;
 if(!('wakeLock' in navigator&&navigator.wakeLock&&navigator.wakeLock.request)){$('wakeOpt').disabled=true;$('wakeOptRow').style.opacity=.55;}
 $('wakeOpt').onchange=e=>{WAKE_ON=e.target.checked;try{localStorage.setItem(STORE+'-wakelock',WAKE_ON?'1':'0');}catch(_){}atualizarWakeLock();};
@@ -3975,12 +4009,15 @@ function dadosCartao(arq){
       sub:origemDe(arq),lances:nLances(arq),board:s.b,last,chkSq,mate:arq.kind==='mate',
       orient:arq.bot?other(arq.bot.color):'w',pl:pl&&pl.n?pl:null,accW:null,accB:null};
   }
+  const AE=accEntries(),accW=gameAcc(AE.filter(d=>d.c==='w')),accB=gameAcc(AE.filter(d=>d.c==='b'));
+  // revendo uma partida salva: bot, relógio, origem e placar vêm do registro dela
+  const reg=G.fromArchive&&lerArquivo().find(x=>x.id===G.id);
+  if(reg)return Object.assign(dadosCartao(reg),{accW,accB,orient:ori()});
   const s=cur(),last=G.moves[G.moves.length-1]||null,w=nomeDe('w'),b=nomeDe('b');
   const res=G.result?(G.result.dk==='open'?'*':resPGN(G.result.winner)):'*';
   const tc=G.clock.base?`${G.clock.base/1000}+${G.clock.inc/1000}`:'-';
   const sub=G.bot?`Contra o bot nível ${G.bot.level} (${BOT_NIV[G.bot.level].nome})`:G.online?'Partida online':'Partida entre amigos';
   const p=parDaPartida(),pl=p?contarPar(p.par,{[p.kw]:p.nw,[p.kb]:p.nb}):null;
-  const AE=accEntries(),accW=gameAcc(AE.filter(d=>d.c==='w')),accB=gameAcc(AE.filter(d=>d.c==='b'));
   const chkSq=inCheck(s,s.turn)?kingSq(s.b,s.turn):-1;
   const term=termoNome({w,b,res,term:G.result?G.result.text:''});
   return {w,b,res,wWin:res==='1-0',bWin:res==='0-1',term,t0:G.t0||Date.now(),tc,sub,
@@ -4028,7 +4065,8 @@ async function gerarCartaoBlob(info){
     let nx=x+dir*36;
     if(img){const fw=38,fh=25;ctx.drawImage(img,align==='left'?nx:nx-fw,163,fw,fh);nx+=dir*(fw+10);}
     ctx.fillStyle=win?'#6cc785':'#eef3f8';ctx.font='700 32px Figtree,system-ui,sans-serif';
-    ctx.fillText(truncTxt(ctx,nome,290),nx,178);
+    const borda=W/2-dir*(104+16); // o nome para antes do quadro do resultado
+    ctx.fillText(truncTxt(ctx,nome,dir*(borda-nx)),nx,178);
     ctx.fillStyle='#95a5b8';ctx.font='600 23px Figtree,system-ui,sans-serif';
     const sub=acc!==null?`Precisão ${fmtPct(acc)}%`:(cor==='w'?'Brancas':'Pretas');
     ctx.fillText(sub,x,232);
@@ -4097,10 +4135,12 @@ async function abrirCartao(arq){
 
 // ---------- Backup local (exportar/importar placar contra bots, partidas salvas e preferências em .json) ----------
 const BKP_SUFS=['-placar','-arquivo','-amigos','-amigos-pgn','-nomes','-paises','-online','-tabuleiro','-tema-app','-mover','-confxeque','-mute','-vol','-wakelock','-vibra','-premove','-tc-custom','-zoom'];
+// do online vai só o endereço do banco: com o mesmo pid, dois aparelhos seriam o mesmo jogador e não conseguiriam se enfrentar
+function onlDoBackup(v){const o=JSON.parse(v);delete o.pid;return o;}
 function exportarBackup(){
   const dados={};
-  for(const s of BKP_SUFS){try{const v=localStorage.getItem(STORE+s);if(v!==null)dados[s]=v;}catch(_){}}
-  const txt=JSON.stringify({app:'Xadrez Rei Tirano',versao:18,data:new Date().toISOString(),dados},null,2);
+  for(const s of BKP_SUFS){try{const v=localStorage.getItem(STORE+s);if(v!==null)dados[s]=s==='-online'?JSON.stringify(onlDoBackup(v)):v;}catch(_){}}
+  const txt=JSON.stringify({app:'Xadrez Rei Tirano',versao:19,data:new Date().toISOString(),dados},null,2);
   const nome=`xadrez-rei-tirano-backup-${new Date().toISOString().slice(0,10)}.json`;
   try{
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));
@@ -4111,7 +4151,7 @@ function exportarBackup(){
 function aplicarBackup(dados){
   for(const s of BKP_SUFS){
     if(Object.prototype.hasOwnProperty.call(dados,s)&&typeof dados[s]==='string'){
-      try{localStorage.setItem(STORE+s,dados[s]);}catch(_){}
+      try{localStorage.setItem(STORE+s,s==='-online'?JSON.stringify({...onlDoBackup(dados[s]),pid:ONL.pid}):dados[s]);}catch(_){}
     }
   }
   // recarrega estados em memória e atualiza a tela na hora
@@ -4129,10 +4169,9 @@ function aplicarBackup(dados){
   try{const v=parseFloat(localStorage.getItem(STORE+'-vol'));if(Number.isFinite(v))setVolume(v);}catch(_){}
   try{WAKE_ON=localStorage.getItem(STORE+'-wakelock')!=='0';}catch(_){}
   try{VIBRA=localStorage.getItem(STORE+'-vibra')!=='0';}catch(_){}
-  try{PREMOVE_ON=localStorage.getItem(STORE+'-premove')!=='0';}catch(_){}
   try{ZK=Math.max(0,parseInt(localStorage.getItem(ZOOM_KEY),10)||0);}catch(_){}
   $('dbUrl').value=ONL.db||'';$('moveMode').value=MOVE_MODE;$('confXeque').checked=CONF_XEQUE;
-  $('wakeOpt').checked=WAKE_ON;$('vibraOpt').checked=VIBRA;$('premoveOpt').checked=PREMOVE_ON;
+  $('wakeOpt').checked=WAKE_ON;$('vibraOpt').checked=VIBRA;PM.carregar();
   if(muted)pararKeepalive();
   aplicarTemaApp();aplicarTema();aplicarZoom(false);renderArquivo();render();
   aviso('Backup restaurado');
